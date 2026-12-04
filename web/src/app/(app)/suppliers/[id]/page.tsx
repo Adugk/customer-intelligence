@@ -6,6 +6,7 @@ import { addPrice, addSupplierFollowUp, deleteSupplierContact, endPrice, saveOff
 import { q, type Row } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { addDays, fmtDate, fmtDateTime, fmtNum, todayISO, toISODate } from "@/lib/format";
+import { getList, labelsOf } from "@/lib/lists";
 import { label, OPT } from "@/lib/options";
 import { currentTiers } from "@/lib/suppliers";
 
@@ -29,6 +30,7 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
     q("select * from value_history where entity_type = 'supplier' and entity_id = $1 order by changed_at desc limit 10", [id]),
   ]);
   const s = sRows[0];
+  const sectorLabels = labelsOf(await getList("sector"));
   if (!s) notFound();
   const productIds = offers.map((o) => o.product_id).filter(Boolean);
   // Customers whose products match what this supplier offers (excluding customers marked "Keep fully private").
@@ -65,6 +67,12 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
             <p className="mt-1 text-sm text-muted">
               {label(s.supplier_type)} · {[s.city, s.country].filter(Boolean).join(", ")} · prices in {s.currency} · {s.code}
             </p>
+            {Array.isArray(s.categories) && s.categories.length > 0 && (
+              <p className="mt-1 text-sm">
+                <span className="text-muted">Sells: </span>
+                {(s.categories as string[]).map((c) => sectorLabels[c] ?? label(c)).join(", ")}
+              </p>
+            )}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <StatusChip status={s.verification_status} />
               {s.linked_business_id && (

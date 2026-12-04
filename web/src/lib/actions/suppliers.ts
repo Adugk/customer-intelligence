@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { requireUser } from "../auth";
 import { one, q, tx } from "../db";
 import { recordHistory } from "../data";
-import { bool, choice, date, multi, num, str, uuid } from "../forms";
+import { bool, choice, date, num, str, uuid } from "../forms";
 import { todayISO } from "../format";
+import { readMulti } from "../lists";
 import { OPT } from "../options";
 
 const digits = (s: string | null) => (s ?? "").replace(/\D/g, "");
@@ -60,7 +61,7 @@ export async function createSupplier(_prev: { error?: string } | undefined, fd: 
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id`,
     [
       name, type, country, str(fd, "city", 80), str(fd, "phone", 40), str(fd, "whatsapp", 40), str(fd, "email", 200), str(fd, "website", 300),
-      multi(fd, "categories", OPT.sectors), str(fd, "brands", 500), choice(fd, "currency", OPT.currency) ?? "AED", str(fd, "notes"),
+      await readMulti(fd, "categories", "sector"), str(fd, "brands", 500), choice(fd, "currency", OPT.currency) ?? "AED", str(fd, "notes"),
     ],
   );
   const contact = str(fd, "contact_name", 120);
@@ -93,7 +94,7 @@ export async function updateSupplier(fd: FormData) {
     [
       id, name, str(fd, "legal_name", 200), type, country, str(fd, "city", 80), str(fd, "address", 300), str(fd, "website", 300),
       str(fd, "email", 200), str(fd, "phone", 40), str(fd, "whatsapp", 40), str(fd, "licence_number", 80), str(fd, "tax_number", 80),
-      multi(fd, "categories", OPT.sectors), str(fd, "brands", 500), str(fd, "capabilities", 1000), choice(fd, "currency", OPT.currency) ?? "AED",
+      await readMulti(fd, "categories", "sector"), str(fd, "brands", 500), str(fd, "capabilities", 1000), choice(fd, "currency", OPT.currency) ?? "AED",
       str(fd, "vat_note", 200), str(fd, "payment_terms", 500), str(fd, "deposit_terms", 300), str(fd, "credit_terms", 300),
       num(fd, "min_order_value", { min: 0 }), num(fd, "typical_lead_time_days", { min: 0, max: 365 }), str(fd, "delivery_charges", 300),
       str(fd, "delivery_areas", 300), str(fd, "sample_policy", 300), str(fd, "return_policy", 500), str(fd, "warranty_terms", 500),

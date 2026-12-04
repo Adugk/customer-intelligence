@@ -24,8 +24,10 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
     c.product_id
       ? q(
           `select r.id, r.code, r.quantity, r.description, b.trading_name from sourcing_request r join business b on b.id = r.business_id
-           where r.product_id = $1 and r.sourcing_case_id is null and r.status in ('new','needs_details','ready') and r.use_type <> 'unsure' and r.needed_by is not null`,
-          [c.product_id],
+           where r.product_id = $1 and r.sourcing_case_id is null and r.status in ('new','needs_details','ready') and r.use_type <> 'unsure' and r.needed_by is not null
+             and r.purchase_method is distinct from 'exclusive' and r.exclusivity_id is null
+             and not exists (select 1 from sourcing_request m where m.sourcing_case_id = $2 and (m.purchase_method = 'exclusive' or m.exclusivity_id is not null))`,
+          [c.product_id, id],
         )
       : Promise.resolve([]),
     q("select ol.id from customer_order_line ol join sourcing_request r on r.id = ol.request_id join customer_order o on o.id = ol.order_id where r.sourcing_case_id = $1 and o.status not in ('cancelled','closed')", [id]),

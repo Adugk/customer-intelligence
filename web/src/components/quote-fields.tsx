@@ -1,9 +1,11 @@
 import type { Row } from "@/lib/db";
+import type { ListItem } from "@/lib/list-utils";
+import { choosable } from "@/lib/list-utils";
 import { OPT } from "@/lib/options";
 import { Area, Card, DateInput, Field, NumberInput, Select, Text } from "./ui";
 
 /** Customer-quote form fields (new quote and edit draft). */
-export function QuoteFields({ qt, line, costCurrency, suggestedRate }: { qt?: Row; line?: Row; costCurrency?: string | null; suggestedRate?: number | null }) {
+export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: { qt?: Row; line?: Row; costCurrency?: string | null; suggestedRate?: number | null; methods?: ListItem[] }) {
   const cc = qt?.cost_currency ?? costCurrency ?? null;
   return (
     <div className="space-y-4">
@@ -24,6 +26,18 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate }: { qt?: Ro
           <Field label="Valid until *">
             <DateInput name="valid_until" defaultValue={qt?.valid_until} />
           </Field>
+          {methods && (
+            <Field label="Purchase method" className="col-span-2" hint="Copied from the request. Change it only if this price is for a different way of buying.">
+              <select name="purchase_method" className="inp" defaultValue={qt?.purchase_method ?? ""}>
+                <option value="">Not decided yet</option>
+                {choosable(methods, qt?.purchase_method).map((m) => (
+                  <option key={m.code} value={m.code}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Our service fee">

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const MAIN = [
   { href: "/", label: "Today" },
   { href: "/customers", label: "Customers" },
+  { href: "/prospects", label: "Prospects" },
   { href: "/requests", label: "Requests" },
   { href: "/orders", label: "Orders" },
   { href: "/suppliers", label: "Suppliers" },
@@ -78,7 +79,7 @@ export function BottomNav() {
         {MOBILE.map((l) => {
           const active =
             l.href === "/more"
-              ? ["/more", "/orders", "/purchase-orders", "/suppliers", "/money", "/follow-ups", "/pipeline", "/opportunities", "/demand", "/groups", "/products", "/results", "/settings"].some((p) => path.startsWith(p))
+              ? ["/more", "/prospects", "/orders", "/purchase-orders", "/suppliers", "/money", "/follow-ups", "/pipeline", "/opportunities", "/demand", "/groups", "/agreements", "/products", "/results", "/settings"].some((p) => path.startsWith(p))
               : !l.primary && isActive(path, l.href);
           return (
             <Link key={l.href} href={l.href} className={`flex min-h-14 flex-col items-center justify-center text-xs font-medium ${active ? "text-brand" : "text-muted"}`}>

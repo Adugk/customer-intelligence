@@ -39,6 +39,17 @@ function requestFields(fd: FormData) {
   };
 }
 
+/** Purchase method (from the editable list) and agreement links; agreements must belong to the same customer. */
+async function methodFields(fd: FormData, businessId: string) {
+  const code = str(fd, "purchase_method", 60);
+  const method = code ? ((await one("select code from list_option where list_key = 'purchase_method' and code = $1", [code]))?.code ?? null) : null;
+  const ex = uuid(fd, "exclusivity_id");
+  const sa = uuid(fd, "supply_agreement_id");
+  const exclusivity_id = ex && method === "exclusive" ? ((await one("select id from exclusivity_agreement where id = $1 and business_id = $2", [ex, businessId]))?.id ?? null) : null;
+  const supply_agreement_id = sa && method === "recurring" ? ((await one("select id from supply_agreement where id = $1 and business_id = $2", [sa, businessId]))?.id ?? null) : null;
+  return { purchase_method: method as string | null, exclusivity_id: exclusivity_id as string | null, supply_agreement_id: supply_agreement_id as string | null };
+}
+
 export async function createRequest(fd: FormData) {
   await requireUser();
   const bid = uuid(fd, "business_id");
@@ -51,16 +62,19 @@ export async function createRequest(fd: FormData) {
   const requirementId = uuid(fd, "requirement_id");
   let productId = f.product_id;
   if (!productId && requirementId) productId = (await one("select product_id from product_requirement where id = $1", [requirementId]))?.product_id ?? null;
+  const m = await methodFields(fd, bid);
   const gaps = requestReadyGaps(f);
   const status = gaps.length ? (f.use_type === "unsure" || !f.needed_by ? "needs_details" : "new") : "ready";
   const id = await tx(async (run) => {
     const r = (
       await run(
         `insert into sourcing_request (business_id, contact_id, requirement_id, product_id, description, specification, reference_link, quantity, unit,
-           use_type, accept_alternatives, target_price, target_currency, needed_by, urgency, delivery_place, channel, notes, status)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) returning id`,
+           use_type, accept_alternatives, target_price, target_currency, needed_by, urgency, delivery_place, channel, notes, status,
+           purchase_method, exclusivity_id, supply_agreement_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) returning id`,
         [bid, f.contact_id, requirementId, productId, f.description, f.specification, f.reference_link, f.quantity, f.unit, f.use_type,
-          f.accept_alternatives, f.target_price, f.target_currency, f.needed_by, f.urgency, f.delivery_place, f.channel, f.notes, status],
+          f.accept_alternatives, f.target_price, f.target_currency, f.needed_by, f.urgency, f.delivery_place, f.channel, f.notes, status,
+          m.purchase_method, m.exclusivity_id, m.supply_agreement_id],
       )
     )[0];
     await run("insert into request_status_history (request_id, status, note) values ($1,$2,'Request recorded')", [r.id, status]);
@@ -79,13 +93,16 @@ export async function updateRequest(fd: FormData) {
   if (!["new", "needs_details", "ready", "finding_suppliers"].includes(before.status)) goReq(id, "This request already has a price sent or an order. Make changes on the quote or order instead.");
   const f = requestFields(fd);
   if (!f.description || !f.quantity) goReq(id, "Please keep a description and a quantity.");
+  const m = await methodFields(fd, before.business_id);
   await tx(async (run) => {
     await run(
       `update sourcing_request set description=$2, specification=$3, reference_link=$4, quantity=$5, unit=$6, use_type=$7, accept_alternatives=$8,
-         target_price=$9, target_currency=$10, needed_by=$11, urgency=$12, delivery_place=$13, channel=$14, notes=$15, product_id=$16, contact_id=$17, updated_at=now()
+         target_price=$9, target_currency=$10, needed_by=$11, urgency=$12, delivery_place=$13, channel=$14, notes=$15, product_id=$16, contact_id=$17,
+         purchase_method=$18, exclusivity_id=$19, supply_agreement_id=$20, updated_at=now()
        where id=$1`,
       [id, f.description, f.specification, f.reference_link, f.quantity, f.unit, f.use_type, f.accept_alternatives, f.target_price, f.target_currency,
-        f.needed_by, f.urgency, f.delivery_place, f.channel, f.notes, f.product_id ?? before.product_id, f.contact_id],
+        f.needed_by, f.urgency, f.delivery_place, f.channel, f.notes, f.product_id ?? before.product_id, f.contact_id,
+        m.purchase_method, m.exclusivity_id, m.supply_agreement_id],
     );
     if (["new", "needs_details", "ready"].includes(before.status)) {
       const gaps = requestReadyGaps(f);
@@ -149,6 +166,12 @@ export async function addRequestToCase(fd: FormData) {
     [ids],
   );
   if (excl.length && ids.length > 1) goCase(cid, `${excl[0].trading_name} asked for exclusivity. Handle their request in its own case.`);
+  const exclReq = await q(
+    `select b.trading_name from sourcing_request sr join business b on b.id = sr.business_id
+     where (sr.sourcing_case_id = $1 or sr.id = $2) and (sr.purchase_method = 'exclusive' or sr.exclusivity_id is not null) limit 1`,
+    [cid, rid],
+  );
+  if (exclReq.length && ids.length > 1) goCase(cid, `${exclReq[0].trading_name}'s request is exclusive. Handle it in its own case.`);
   await tx(async (run) => {
     await run("update sourcing_request set sourcing_case_id = $2, updated_at = now() where id = $1", [rid, cid]);
     await setRequestStatus(run, rid, "finding_suppliers", "Added to a shared sourcing case");

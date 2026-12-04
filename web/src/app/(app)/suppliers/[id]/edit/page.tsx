@@ -1,8 +1,10 @@
 import { notFound } from "next/navigation";
-import { Area, Card, Checks, ErrorNote, Field, NumberInput, PageHeader, Select, Submit, Text } from "@/components/ui";
+import { Area, Card, ErrorNote, Field, NumberInput, PageHeader, Select, Submit, Text } from "@/components/ui";
 import { archiveSupplier, updateSupplier } from "@/lib/actions/suppliers";
 import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
+import { ListChecks } from "@/components/list-fields";
+import { getList } from "@/lib/lists";
 import { OPT } from "@/lib/options";
 
 export default async function EditSupplierPage({ params, searchParams }: PageProps<"/suppliers/[id]/edit">) {
@@ -11,6 +13,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
   if (!isUuid(id)) notFound();
   const s = await one("select * from supplier where id = $1", [id]);
   if (!s) notFound();
+  const sectors = await getList("sector");
   const customers = await q("select id, trading_name, code from business where archived_at is null and customer_kind = 'business' order by trading_name");
 
   return (
@@ -67,7 +70,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
 
         <Card title="What they sell">
           <Field label="Product groups">
-            <Checks name="categories" options={OPT.sectors} values={s.categories} />
+            <ListChecks name="categories" list={sectors} values={s.categories} />
           </Field>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field label="Brands">

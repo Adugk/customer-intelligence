@@ -6,6 +6,7 @@ import { cancelOrder, closeOrder, recordDelivery } from "@/lib/actions/orders";
 import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { fmtDate, fmtDateTime, fmtNum, todayISO } from "@/lib/format";
+import { getList, labelsOf } from "@/lib/lists";
 import { latestRate } from "@/lib/money";
 import { label } from "@/lib/options";
 import { allocationsWithReceipts, orderMoney } from "@/lib/orders";
@@ -21,7 +22,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   if (!o) notFound();
   const lines = await q("select ol.*, r.code as request_code, r.use_type from customer_order_line ol left join sourcing_request r on r.id = ol.request_id where ol.order_id = $1", [id]);
   const lineIds = lines.map((l) => l.id);
-  const [pos, payments, expenses, history, money, rate] = await Promise.all([
+  const [pos, payments, expenses, history, money, rate, methods] = await Promise.all([
     q(
       `select pl.id as po_line_id, po.id, po.code, po.status, s.display_name from purchase_allocation a
        join purchase_order_line pl on pl.id = a.po_line_id join purchase_order po on po.id = pl.po_id join supplier s on s.id = po.supplier_id
@@ -37,6 +38,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     q("select * from order_status_history where order_id = $1 order by changed_at desc", [id]),
     orderMoney(id),
     o.currency === "ETB" ? Promise.resolve(null) : latestRate(o.currency),
+    getList("purchase_method"),
   ]);
   const allocs = (await allocationsWithReceipts([...new Set(pos.map((p) => p.po_line_id as string))])).filter((a) => a.order_id === id);
   const per = (lid: string, k: "qty" | "received") => allocs.filter((a) => a.order_line_id === lid).reduce((s, a) => s + Number(k === "qty" ? a.qty : a.received), 0);
@@ -64,6 +66,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       <div className="mb-4 flex flex-wrap gap-1.5">
         <StatusChip status={o.status} />
+        {o.purchase_method && <Chip tone="brand">{labelsOf(methods)[o.purchase_method] ?? label(o.purchase_method)}</Chip>}
         {money.owedEtb > 1 && o.status !== "cancelled" && <Chip tone="warn">Customer owes {fmtNum(money.owedEtb, 2)} ETB</Chip>}
         {refundDue > 1 && <Chip tone="danger">Refund due {fmtNum(refundDue, 2)} ETB</Chip>}
       </div>

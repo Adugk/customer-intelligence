@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createSupplier, findSupplierDuplicates } from "@/lib/actions/suppliers";
+import { ListChecks } from "@/components/list-fields";
+import type { ListItem } from "@/lib/list-utils";
 import { label, OPT } from "@/lib/options";
 
 type Dup = { id: string; code: string; display_name: string; reason: string };
 
-export function NewSupplierForm() {
+export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
   const [state, action, pending] = useActionState(createSupplier, undefined);
   const [dups, setDups] = useState<Dup[]>([]);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -80,14 +82,7 @@ export function NewSupplierForm() {
         </div>
         <fieldset>
           <legend className="lbl">What they sell</legend>
-          <div className="flex flex-wrap gap-2">
-            {OPT.sectors.map((s) => (
-              <label key={s} className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/10 has-[:checked]:text-brand">
-                <input type="checkbox" name="categories" value={s} className="sr-only" />
-                {label(s)}
-              </label>
-            ))}
-          </div>
+          <ListChecks name="categories" list={sectors} />
         </fieldset>
         <label className="block">
           <span className="lbl">Brands they sell</span>

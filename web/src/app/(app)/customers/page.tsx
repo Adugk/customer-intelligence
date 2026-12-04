@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Chip, Empty, PageHeader, StatusChip } from "@/components/ui";
 import { q } from "@/lib/db";
 import { displayPhone, fmtDate, todayISO } from "@/lib/format";
+import { isUuid } from "@/lib/forms";
+import { codesOf, getList, labelsOf } from "@/lib/lists";
 import { isOneOf, label, OPT } from "@/lib/options";
 
 export default async function CustomersPage({ searchParams }: PageProps<"/customers">) {
@@ -16,6 +18,17 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   const has = get("has");
   const tag = get("tag");
   const kind = get("kind");
+  const ctype = get("ctype");
+  const interest = get("interest");
+  const method = get("method");
+  const [sectorList, typeList, categories, methodList] = await Promise.all([
+    getList("sector"),
+    getList("customer_type"),
+    q("select id, name from product_category where parent_id is null order by sort_order, name"),
+    getList("purchase_method"),
+  ]);
+  const sectorLabels = labelsOf(sectorList);
+  const typeLabels = labelsOf(typeList);
 
   const where: string[] = ["b.archived_at is null"];
   const params: unknown[] = [];
@@ -33,7 +46,14 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   }
   if (isOneOf(OPT.customerKind, kind)) where.push(`b.customer_kind = ${p(kind)}`);
   if (isOneOf(OPT.businessType, type)) where.push(`b.business_type = ${p(type)}`);
-  if (isOneOf(OPT.sectors, sector)) where.push(`b.sectors ? ${p(sector)}`);
+  if (codesOf(sectorList).includes(sector)) where.push(`b.sectors ? ${p(sector)}`);
+  if (codesOf(typeList).includes(ctype)) where.push(`b.customer_type = ${p(ctype)}`);
+  if (codesOf(methodList).includes(method)) where.push(`b.preferred_methods ? ${p(method)}`);
+  if (isUuid(interest)) {
+    const c = p(interest);
+    where.push(`(exists (select 1 from business_interest bi where bi.business_id = b.id and bi.category_id = ${c})
+      or exists (select 1 from product_requirement r join product_category pc on pc.id = r.category_id where r.business_id = b.id and r.archived_at is null and (pc.id = ${c} or pc.parent_id = ${c})))`);
+  }
   if (isOneOf(OPT.relationshipStage, stage)) where.push(`b.relationship_stage = ${p(stage)}`);
   if (isOneOf(OPT.sourcingStatus, sourcing)) where.push(`b.sourcing_status = ${p(sourcing)}`);
   if (isOneOf(OPT.subCity, subCity)) where.push(`exists (select 1 from branch br where br.business_id = b.id and br.sub_city = ${p(subCity)})`);
@@ -42,7 +62,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   if (tag) where.push(`exists (select 1 from business_tag bt join tag t on t.id = bt.tag_id where bt.business_id = b.id and t.name = ${p(tag)})`);
 
   const rows = await q(
-    `select b.id, b.code, b.trading_name, b.business_type, b.relationship_stage, b.sourcing_status, b.sectors,
+    `select b.id, b.code, b.trading_name, b.business_type, b.customer_type, b.customer_kind, b.relationship_stage, b.sourcing_status, b.sectors,
        (select concat_ws(', ', br.area, br.sub_city) from branch br where br.business_id = b.id order by br.is_main desc limit 1) as location,
        (select c.name from contact c where c.business_id = b.id order by c.is_primary desc, c.created_at limit 1) as contact_name,
        (select c.phone_primary from contact c where c.business_id = b.id order by c.is_primary desc, c.created_at limit 1) as phone,
@@ -55,7 +75,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
   );
   const tags = await q("select name from tag order by name");
   const today = todayISO();
-  const filtered = [kind, type, sector, stage, sourcing, subCity, has, tag].some(Boolean);
+  const filtered = [kind, type, ctype, sector, interest, method, stage, sourcing, subCity, has, tag].some(Boolean);
 
   return (
     <>
@@ -63,9 +83,14 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
         title="Customers"
         subtitle={`${rows.length} ${rows.length === 1 ? "customer" : "customers"}${filtered || search ? " found" : ""}`}
         actions={
-          <Link href="/customers/new" className="btn-primary">
-            + Add customer
-          </Link>
+          <>
+            <Link href="/prospects" className="btn-ghost">
+              Prospects
+            </Link>
+            <Link href="/customers/new" className="btn-primary">
+              + Add customer
+            </Link>
+          </>
         }
       />
       <form className="card mb-4 space-y-3 p-3" role="search">
@@ -74,8 +99,11 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
           <summary className="cursor-pointer text-sm font-medium text-muted">More filters</summary>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             <Sel name="kind" value={kind} options={OPT.customerKind} placeholder="Businesses and people" labels={{ business: "Businesses only", individual: "People only" }} />
-            <Sel name="type" value={type} options={OPT.businessType} placeholder="Any type" />
-            <Sel name="sector" value={sector} options={OPT.sectors} placeholder="Any sector" />
+            <Sel name="ctype" value={ctype} options={codesOf(typeList)} labels={typeLabels} placeholder="Any customer type" />
+            <Sel name="sector" value={sector} options={codesOf(sectorList)} labels={sectorLabels} placeholder="Any sector" />
+            <Sel name="interest" value={interest} options={categories.map((c) => c.id as string)} labels={Object.fromEntries(categories.map((c) => [c.id, c.name]))} placeholder="Any product interest" />
+            <Sel name="method" value={method} options={codesOf(methodList)} labels={labelsOf(methodList)} placeholder="Any preferred way of buying" />
+            <Sel name="type" value={type} options={OPT.businessType} placeholder="Any kind of business" />
             <Sel name="stage" value={stage} options={OPT.relationshipStage} placeholder="Any stage" />
             <Sel name="sourcing" value={sourcing} options={OPT.sourcingStatus} placeholder="Happy with suppliers? (any)" />
             <Sel name="sub_city" value={subCity} options={OPT.subCity} placeholder="Any sub-city" />
@@ -110,7 +138,8 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
                       <span className="text-xs text-muted">{b.code}</span>
                     </div>
                     <div className="mt-0.5 text-sm text-muted">
-                      {label(b.business_type)}
+                      {b.customer_type ? (typeLabels[b.customer_type] ?? label(b.customer_type)) : b.customer_kind === "individual" ? "Person" : label(b.business_type)}
+                      {Array.isArray(b.sectors) && b.sectors.length > 0 && <> · {(b.sectors as string[]).slice(0, 2).map((s) => sectorLabels[s] ?? label(s)).join(", ")}{b.sectors.length > 2 && " …"}</>}
                       {b.location && <> · {b.location}</>}
                       {b.contact_name && <> · {b.contact_name}</>}
                       {b.phone && <> · {displayPhone(b.phone)}</>}

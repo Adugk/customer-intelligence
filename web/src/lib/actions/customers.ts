@@ -7,7 +7,16 @@ import { one, q, tx } from "../db";
 import { recalcStage, recordHistory } from "../data";
 import { bool, choice, date, isUuid, multi, num, str, uuid } from "../forms";
 import { normalizePhone, todayISO } from "../format";
+import { readMulti, readOne } from "../lists";
 import { BASIS, OPT } from "../options";
+import type { QueryFn } from "../db";
+
+/** Replaces a customer's product interests with the categories ticked on the form. */
+async function saveInterests(run: QueryFn, businessId: string, fd: FormData) {
+  const ids = [...new Set(fd.getAll("interests").filter((v): v is string => typeof v === "string" && isUuid(v)))];
+  await run("delete from business_interest where business_id = $1", [businessId]);
+  for (const c of ids) await run("insert into business_interest (business_id, category_id) select $1, id from product_category where id = $2 on conflict do nothing", [businessId, c]);
+}
 
 function cid(fd: FormData) {
   const id = uuid(fd, "business_id");
@@ -55,8 +64,10 @@ export async function quickCapture(_prev: { error?: string } | undefined, fd: Fo
   const name = str(fd, "trading_name", 120);
   const kind = choice(fd, "customer_kind", OPT.customerKind) ?? "business";
   const individual = kind === "individual";
+  const customerType = individual ? "individual_consumer" : await readOne(fd, "customer_type", "customer_type");
+  if (!name || !customerType) return { error: individual ? "Please enter the person's name." : "Please enter the business name and choose a customer type." };
   const type = individual ? "individual" : choice(fd, "business_type", OPT.businessType);
-  if (!name || !type) return { error: individual ? "Please enter the person's name." : "Please enter the business name and choose a type." };
+  const sectors = individual ? "[]" : await readMulti(fd, "sectors", "sector");
   const rawPhone = str(fd, "phone", 40);
   const phone = normalizePhone(rawPhone);
   const area = str(fd, "area", 120);
@@ -79,22 +90,24 @@ export async function quickCapture(_prev: { error?: string } | undefined, fd: Fo
     const b = (
       await run(
         `insert into business (trading_name, alternate_names, business_type, sectors, acquisition_source,
-           rel_categories, rel_recurring, rel_imported, rel_stock, customer_kind)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+           rel_categories, rel_recurring, rel_imported, rel_stock, customer_kind, customer_type, customer_type_basis)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'confirmed') returning id`,
         [
           name,
           str(fd, "alternate_names", 300),
           type,
-          multi(fd, "sectors", OPT.sectors),
+          sectors,
           choice(fd, "acquisition_source", OPT.acquisitionSource),
           fd.get("rel_categories") ? true : null,
           fd.get("rel_recurring") ? true : null,
           fd.get("rel_imported") ? true : null,
           fd.get("rel_stock") ? true : null,
           kind,
+          customerType,
         ],
       )
     )[0];
+    await saveInterests(run, b.id, fd);
     await run(
       `insert into branch (business_id, is_main, sub_city, area, directions, gps_lat, gps_lng)
        values ($1, true, $2, $3, $4, $5, $6)`,
@@ -174,8 +187,10 @@ export async function updateBusiness(fd: FormData) {
   const before = await one("select * from business where id = $1", [id]);
   if (!before) redirect("/customers");
   // Switching back from "person" to "business": reuse the old business type if there was one.
-  const priorType = (OPT.businessType as readonly string[]).includes(before.business_type) ? before.business_type : "other";
-  const type = kind === "individual" ? "individual" : (choice(fd, "business_type", OPT.businessType) ?? priorType);
+  const type = kind === "individual" ? "individual" : choice(fd, "business_type", OPT.businessType);
+  const customerType = (await readOne(fd, "customer_type", "customer_type")) ?? before.customer_type ?? (kind === "individual" ? "individual_consumer" : null);
+  const typeBasis = customerType === before.customer_type ? before.customer_type_basis : "confirmed";
+  const sectorsIn = kind === "individual" ? null : await readMulti(fd, "sectors", "sector");
   if (!name) redirect(`/customers/${id}/edit?error=Please+enter+a+name.`);
   // For a person, business-only fields are hidden on the form — keep whatever was stored before.
   const keep = kind === "individual";
@@ -189,10 +204,11 @@ export async function updateBusiness(fd: FormData) {
         years_operating_band=$12, acquisition_source=$13, sourcing_status=$14, sourcing_status_basis=$15,
         sourcing_status_verified_at=$16, confidentiality_level=$17, notes=$18, tin=$19,
         rel_categories=$20, rel_recurring=$21, rel_imported=$22, rel_stock=$23,
-        stage_override=$24, stage_override_reason=$25, not_a_fit_reason=$26, referred_by_business_id=$27, customer_kind=$28, updated_at=now()
+        stage_override=$24, stage_override_reason=$25, not_a_fit_reason=$26, referred_by_business_id=$27, customer_kind=$28,
+        customer_type=$29, customer_type_basis=$30, updated_at=now()
        where id=$1`,
       [
-        id, name, str(fd, "alternate_names", 300), pick("legal_name", str(fd, "legal_name", 200)), type, pick("sectors", multi(fd, "sectors", OPT.sectors)),
+        id, name, str(fd, "alternate_names", 300), pick("legal_name", str(fd, "legal_name", 200)), type, pick("sectors", sectorsIn),
         pick("product_range_summary", str(fd, "product_range_summary", 500)), pick("customer_segment", multi(fd, "customer_segment", OPT.customerSegment)),
         pick("price_positioning", choice(fd, "price_positioning", OPT.pricePositioning)), pick("sales_channels", multi(fd, "sales_channels", OPT.salesChannels)),
         pick("staff_size_band", choice(fd, "staff_size_band", OPT.staffSize)), pick("years_operating_band", choice(fd, "years_operating_band", OPT.yearsOperating)),
@@ -202,8 +218,10 @@ export async function updateBusiness(fd: FormData) {
         pick("rel_categories", bool(fd, "rel_categories")), pick("rel_recurring", bool(fd, "rel_recurring")), pick("rel_imported", bool(fd, "rel_imported")), pick("rel_stock", bool(fd, "rel_stock")),
         choice(fd, "stage_override", OPT.stageOverride), str(fd, "stage_override_reason", 300),
         choice(fd, "not_a_fit_reason", OPT.notAFitReason), uuid(fd, "referred_by_business_id"), kind,
+        customerType, fd.get("confirm_type") ? "confirmed" : typeBasis,
       ],
     );
+    await saveInterests(run, id, fd);
     if (before.sourcing_status !== sourcingStatus) {
       await recordHistory(run, "business", id, "sourcing_status", before, { sourcing_status: sourcingStatus }, sourcingBasis, date(fd, "verified_at"));
     }
@@ -552,4 +570,57 @@ export async function removeTag(fd: FormData) {
   const tid = uuid(fd, "tag_id");
   if (tid && isUuid(tid)) await q("delete from business_tag where business_id = $1 and tag_id = $2", [bid, tid]);
   back(bid);
+}
+
+// ---------- prospects: people and businesses we want to approach (not contacted yet) ----------
+
+export async function addProspect(fd: FormData) {
+  await requireUser();
+  const fail = (m: string): never => redirect(`/prospects?add=1&error=${encodeURIComponent(m)}`);
+  const name = str(fd, "trading_name", 120);
+  const kind = choice(fd, "customer_kind", OPT.customerKind) ?? "business";
+  const individual = kind === "individual";
+  if (!name) fail("Please enter a name.");
+  const rawPhone = str(fd, "phone", 40);
+  const phone = normalizePhone(rawPhone);
+  if (!fd.get("confirm_new")) {
+    const dups = await findDuplicates(name!, rawPhone ?? "");
+    if (dups.length) fail(`Already in your list? ${dups.map((d) => `${d.trading_name} (${d.code})`).join(", ")}. If this is someone different, tick “It's a different customer” and save again.`);
+  }
+  const customerType = individual ? "individual_consumer" : await readOne(fd, "customer_type", "customer_type");
+  const sectors = individual ? "[]" : await readMulti(fd, "sectors", "sector");
+  const firstDate = date(fd, "follow_up_date");
+  const id = await tx(async (run) => {
+    const b = (
+      await run(
+        `insert into business (trading_name, customer_kind, business_type, customer_type, customer_type_basis, sectors, acquisition_source, notes)
+         values ($1,$2,$3,$4,$5,$6,$7,$8) returning id`,
+        [name, kind, individual ? "individual" : null, customerType, customerType ? "estimate" : null, sectors, choice(fd, "acquisition_source", OPT.acquisitionSource), str(fd, "notes", 2000)],
+      )
+    )[0];
+    await run("insert into branch (business_id, is_main, sub_city, area) values ($1, true, $2, $3)", [b.id, choice(fd, "sub_city", OPT.subCity), str(fd, "area", 120)]);
+    let contactId: string | null = null;
+    const contactName = individual ? name : str(fd, "contact_name", 120);
+    if (contactName || rawPhone) {
+      contactId = (
+        await run(
+          `insert into contact (business_id, name, is_primary, phone_primary, contact_permission, notes)
+           values ($1,$2,true,$3,'not_asked',$4) returning id`,
+          [b.id, contactName ?? "Unknown name", phone, rawPhone && !phone ? `Unverified phone as given: ${rawPhone}` : null],
+        )
+      )[0].id;
+    }
+    await saveInterests(run, b.id, fd);
+    if (firstDate) {
+      await run(
+        "insert into follow_up (business_id, contact_id, due_date, action_type, purpose) values ($1,$2,$3,$4,$5)",
+        [b.id, contactId, firstDate, choice(fd, "follow_up_action", OPT.followUpAction) ?? "visit", str(fd, "follow_up_purpose", 300) ?? "First contact — introduce our service"],
+      );
+    }
+    await recalcStage(b.id, run);
+    return b.id as string;
+  });
+  revalidatePath("/prospects");
+  revalidatePath("/customers");
+  redirect(`/prospects?added=${id}`);
 }

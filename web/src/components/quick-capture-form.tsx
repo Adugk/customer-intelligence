@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { findDuplicates, quickCapture } from "@/lib/actions/customers";
+import { InterestChecks, ListChecks } from "@/components/list-fields";
+import type { ListItem } from "@/lib/list-utils";
 import { label, OPT } from "@/lib/options";
 
 type Dup = { id: string; code: string; trading_name: string; reason: string };
@@ -19,7 +21,7 @@ function Opt({ list }: { list: readonly string[] }) {
   );
 }
 
-export function QuickCaptureForm({ categories, defaultFollowUp }: { categories: { id: string; name: string }[]; defaultFollowUp: string }) {
+export function QuickCaptureForm({ categories, defaultFollowUp, sectors, customerTypes }: { categories: { id: string; name: string }[]; defaultFollowUp: string; sectors: ListItem[]; customerTypes: ListItem[] }) {
   const [state, action, pending] = useActionState(quickCapture, undefined);
   const [clientError, setClientError] = useState<string | null>(null);
   const [dups, setDups] = useState<Dup[]>([]);
@@ -105,12 +107,19 @@ export function QuickCaptureForm({ categories, defaultFollowUp }: { categories: 
         <div className="grid gap-3 sm:grid-cols-2">
           {!individual && (
           <label className="block">
-            <span className="lbl">Type *</span>
-            <select name="business_type" required className="inp" defaultValue="">
+            <span className="lbl">Customer type *</span>
+            <select name="customer_type" required className="inp" defaultValue="">
               <option value="" disabled>
                 — Select —
               </option>
-              <Opt list={OPT.businessType} />
+              {customerTypes
+                .filter((t) => !t.archived && t.code !== "individual_consumer")
+                .map((t) => (
+                  <option key={t.code} value={t.code}>
+                    {t.label}
+                    {t.description ? ` — ${t.description}` : ""}
+                  </option>
+                ))}
             </select>
           </label>
           )}
@@ -123,17 +132,16 @@ export function QuickCaptureForm({ categories, defaultFollowUp }: { categories: 
         </div>
         {!individual && (
         <fieldset>
-          <legend className="lbl">What they sell</legend>
-          <div className="flex flex-wrap gap-2">
-            {OPT.sectors.map((s) => (
-              <label key={s} className="inline-flex min-h-10 cursor-pointer items-center rounded-full border border-line px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/10 has-[:checked]:text-brand">
-                <input type="checkbox" name="sectors" value={s} className="sr-only" />
-                {label(s)}
-              </label>
-            ))}
-          </div>
+          <legend className="lbl">Business sector — tick all that fit</legend>
+          <ListChecks name="sectors" list={sectors} />
         </fieldset>
         )}
+        <details>
+          <summary className="cursor-pointer text-sm text-brand">Product interests (optional)</summary>
+          <div className="mt-2">
+            <InterestChecks categories={categories} />
+          </div>
+        </details>
       </section>
 
       <section className="card space-y-3 p-4">

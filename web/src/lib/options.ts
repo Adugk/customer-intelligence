@@ -3,7 +3,6 @@
 
 export const OPT = {
   businessType: ["retailer", "specialist_retailer", "wholesaler", "distributor", "importer", "service_business", "online_seller", "workshop_manufacturer", "institutional_buyer", "other"],
-  sectors: ["cosmetics_beauty", "hair_salon_supplies", "electronics", "mobile_accessories", "footwear", "clothing_apparel", "household", "stationery_office", "auto_parts", "hardware_tools", "medical_pharma", "food_beverage", "other"],
   supplierType: ["manufacturer", "authorized_distributor", "wholesaler", "retailer", "trading_company", "online_seller", "agent", "exporter", "other"],
   verification: ["unverified", "pending", "verified", "conditional", "rejected", "inactive"],
   supplierContactRole: ["sales", "ordering", "finance", "management", "other"],
@@ -27,6 +26,12 @@ export const OPT = {
   expenseCategory: ["uae_delivery", "supplier_fee", "inspection", "handling", "packaging", "consolidation", "international_transport", "insurance", "customs_duty", "import_tax", "clearance", "addis_handling", "local_delivery", "payment_fee", "currency_fee", "refund_return", "other"],
   allocationMethod: ["quantity", "value", "equal", "manual"],
   customerKind: ["business", "individual"],
+  exclusivityRestriction: ["this_customer_only", "named_group", "territory"],
+  exclusivityStatus: ["proposed", "active", "paused", "ended", "breached"],
+  commitPeriod: ["per_order", "per_month", "per_quarter", "per_year", "whole_term"],
+  supplyInterval: ["week", "month"],
+  supplyStatus: ["active", "paused", "ended"],
+  priceBasis: ["quote_each_time", "fixed_until"],
   groupStatus: ["forming", "ordering", "done", "cancelled"],
   groupCommitment: ["interested", "confirmed"],
   customerSegment: ["consumers", "businesses", "both"],
@@ -122,6 +127,18 @@ export function basisWeight(b: string | null | undefined): number {
 }
 
 const LABEL_OVERRIDES: Record<string, string> = {
+  // purchase methods and agreements
+  this_customer_only: "Only this customer",
+  named_group: "A named group of customers",
+  territory: "An area or market",
+  breached: "Broken",
+  per_order: "Each order",
+  per_month: "Each month",
+  per_quarter: "Each quarter",
+  per_year: "Each year",
+  whole_term: "Over the whole agreement",
+  quote_each_time: "New price each time",
+  fixed_until: "Fixed price until a date",
   b2b_contracts: "B2B contracts",
   moq_too_high: "MOQ too high",
   vat_invoice_required: "VAT invoice required",
@@ -320,6 +337,7 @@ const TONES: Record<string, Tone> = {
   buying: "info", part_delivered: "warn", confirmed_by_supplier: "info", part_received: "warn",
   passed: "ok", partly: "warn", failed: "danger",
   unverified: "neutral", pending: "info", verified: "ok", conditional: "warn", rejected: "danger", inactive: "neutral",
+  proposed: "info", active: "ok", paused: "warn", ended: "neutral", breached: "danger",
   identified: "neutral", sourcing: "info", quoted: "info", negotiating: "info", reserved: "warn", confirmed: "ok", in_fulfilment: "ok", delivered: "ok", closed_won: "ok", closed_lost: "danger", cancelled: "danger",
 };
 export function toneOf(code: string | null | undefined): Tone {

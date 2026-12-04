@@ -64,6 +64,13 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         )}
       </Card>
 
+      <Card title="Lists and categories">
+        <p className="mb-3 text-sm text-muted">Customer types, business sectors and product categories shown in forms. Add new ones when your business changes.</p>
+        <Link href="/settings/lists" className="btn-primary">
+          Manage lists
+        </Link>
+      </Card>
+
       <Card title="Back up your data">
         <p className="mb-3 text-sm text-muted">
           Downloads everything in the app — customers, people, products, problems, conversations, follow-ups and deals — as one file. Keep it somewhere safe, such as a private USB stick or private cloud folder. It contains private information, including supplier names. Do this about once a month.

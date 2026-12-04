@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Card, Chip, Empty, PageHeader, ScorePill, StatusChip } from "@/components/ui";
 import { FollowUpRow } from "@/components/follow-up-row";
+import { makeSupplyRequest } from "@/lib/actions/agreements";
+import { supplyDue } from "@/lib/agreements";
 import { scoreAllActiveRequirements } from "@/lib/data";
 import { q } from "@/lib/db";
 import { addDays, daysBetween, fmtDate, relDays, todayISO } from "@/lib/format";
@@ -8,7 +10,7 @@ import { nextPurchase, staleGroups } from "@/lib/scoring";
 
 export default async function Dashboard() {
   const today = todayISO();
-  const [due, counts, orphans, scored] = await Promise.all([
+  const [due, counts, orphans, scored, supply] = await Promise.all([
     q(
       `select f.*, b.trading_name, b.code as business_code, s.display_name as supplier_name, r.customer_description, c.name as contact_name, c.phone_primary
        from follow_up f left join business b on b.id = f.business_id
@@ -40,6 +42,7 @@ export default async function Dashboard() {
        order by b.updated_at desc limit 20`,
     ),
     scoreAllActiveRequirements(),
+    supplyDue(),
   ]);
   const c = counts[0];
   const wip = (
@@ -110,6 +113,25 @@ export default async function Dashboard() {
             <Empty>Nothing to do today.</Empty>
           )}
         </Card>
+
+        {supply.length > 0 && (
+          <Card title="Regular supply to start" action={<Link href="/agreements" className="text-sm text-brand">Agreements</Link>}>
+            <ul className="divide-y divide-line">
+              {supply.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                  <Link href={`/agreements/supply/${a.id}`} className="min-w-0">
+                    <span className="font-medium">{a.trading_name}</span> · {a.description}
+                    <span className={`block text-xs ${String(a.next_due) < today ? "text-red-700 dark:text-red-300" : "text-muted"}`}>Needed {fmtDate(a.next_due)}</span>
+                  </Link>
+                  <form action={makeSupplyRequest}>
+                    <input type="hidden" name="id" value={a.id} />
+                    <button className="btn-ghost px-3 py-1 text-sm">Make request</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <Card title="Don't forget these customers" action={<span className="text-xs text-muted">Interested, but no follow-up planned</span>}>
           {orphans.length ? (

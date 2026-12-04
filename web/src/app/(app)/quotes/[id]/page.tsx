@@ -8,6 +8,7 @@ import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { fmtDate, fmtDateTime, fmtNum, todayISO } from "@/lib/format";
 import { label, OPT } from "@/lib/options";
+import { getList, labelsOf } from "@/lib/lists";
 import { CHARGE_LABELS, quoteTotals } from "@/lib/quote-math";
 
 export default async function QuotePage({ params, searchParams }: PageProps<"/quotes/[id]">) {
@@ -16,11 +17,12 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
   if (!isUuid(id)) notFound();
   const qt = await one("select cq.*, b.trading_name from customer_quote cq join business b on b.id = cq.business_id where cq.id = $1", [id]);
   if (!qt) notFound();
-  const [lines, newer, older, order] = await Promise.all([
+  const [lines, newer, older, order, methods] = await Promise.all([
     q("select * from customer_quote_line where quote_id = $1", [id]),
     one("select id, code from customer_quote where revision_of_id = $1", [id]),
     qt.revision_of_id ? one("select id, code from customer_quote where id = $1", [qt.revision_of_id]) : Promise.resolve(undefined),
     one("select id, code, status from customer_order where customer_quote_id = $1", [id]),
+    getList("purchase_method"),
   ]);
   const t = quoteTotals(qt, lines);
   const expired = qt.valid_until && String(qt.valid_until) < todayISO();
@@ -41,6 +43,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       <div className="mb-4 flex flex-wrap gap-1.5">
         <StatusChip status={qt.status} />
+        {qt.purchase_method && <span className="chip bg-brand/10 text-brand">{labelsOf(methods)[qt.purchase_method] ?? label(qt.purchase_method)}</span>}
         {qt.valid_until && <span className={`chip ${expired ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200" : "bg-surface-2 text-muted"}`}>Valid until {fmtDate(qt.valid_until)}</span>}
         {qt.sent_at && <span className="chip bg-surface-2 text-muted">Sent {fmtDateTime(qt.sent_at)}</span>}
       </div>
@@ -115,7 +118,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
               <form action={updateCustomerQuote} className="space-y-4">
                 <input type="hidden" name="quote_id" value={id} />
                 {lines[0] && <input type="hidden" name="line_id" value={lines[0].id} />}
-                <QuoteFields qt={qt} line={lines[0]} />
+                <QuoteFields qt={qt} line={lines[0]} methods={methods} />
                 <Submit>Save draft</Submit>
               </form>
             </Details>

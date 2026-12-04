@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { Area, BasisFields, Card, Checks, ErrorNote, Field, PageHeader, Select, Submit, Text } from "@/components/ui";
+import { InterestChecks, ListChecks, ListSelect } from "@/components/list-fields";
+import { Area, BasisFields, BasisBadge, Card, Checks, ErrorNote, Field, PageHeader, Select, Submit, Text } from "@/components/ui";
+import { getList } from "@/lib/lists";
 import { archiveBusiness, mergeBusiness, updateBusiness } from "@/lib/actions/customers";
 import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
@@ -11,7 +13,13 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
   if (!isUuid(id)) notFound();
   const b = await one("select * from business where id = $1", [id]);
   if (!b) notFound();
-  const others = await q("select id, trading_name, code from business where id <> $1 and archived_at is null order by trading_name", [id]);
+  const [others, sectors, customerTypes, categories, interests] = await Promise.all([
+    q("select id, trading_name, code from business where id <> $1 and archived_at is null order by trading_name", [id]),
+    getList("sector"),
+    getList("customer_type"),
+    q("select id, name from product_category where parent_id is null order by sort_order, name"),
+    q("select category_id from business_interest where business_id = $1", [id]),
+  ]);
   const isPerson = b.customer_kind === "individual";
 
   return (
@@ -31,10 +39,14 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
             <Field label="This customer is" hint="Change and save; the form then shows the matching questions.">
               <Select name="customer_kind" options={OPT.customerKind} defaultValue={b.customer_kind ?? "business"} blank={false} labels={{ business: "A business", individual: "A person (personal use)" }} />
             </Field>
+            <Field label="Customer type" hint={b.customer_type_basis === "assumption" ? <span>Filled in by the app from the old details — <BasisBadge basis="assumption" /> Check it and save.</span> : "Decides which buying arrangements suit them."}>
+              <ListSelect name="customer_type" list={customerTypes} value={b.customer_type} />
+              {b.customer_type_basis === "assumption" && <input type="hidden" name="confirm_type" value="1" />}
+            </Field>
             {!isPerson && (
               <>
-                <Field label="Type *">
-                  <Select name="business_type" options={OPT.businessType} defaultValue={b.business_type} required />
+                <Field label="Kind of business (optional)">
+                  <Select name="business_type" options={OPT.businessType} defaultValue={b.business_type} />
                 </Field>
                 <Field label="Registered name">
                   <Text name="legal_name" defaultValue={b.legal_name} />
@@ -42,11 +54,16 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
               </>
             )}
           </div>
+          <div className="mt-3">
+            <Field label="Product interests" hint="Kinds of products they want, even if no specific need is recorded yet. Change the list in Settings → Lists.">
+              <InterestChecks categories={categories.map((c) => ({ id: c.id as string, name: c.name as string }))} values={interests.map((r) => r.category_id as string)} />
+            </Field>
+          </div>
           {!isPerson && (
             <>
               <div className="mt-3">
-                <Field label="What they sell">
-                  <Checks name="sectors" options={OPT.sectors} values={b.sectors} />
+                <Field label="Business sector — tick all that fit">
+                  <ListChecks name="sectors" list={sectors} values={b.sectors} />
                 </Field>
               </div>
               <div className="mt-3">

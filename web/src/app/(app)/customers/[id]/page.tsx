@@ -6,10 +6,13 @@ import { BasisBadge, Card, Chip, Details, Empty, ErrorNote, KV, List, ScorePill,
 import { addRequirement } from "@/lib/actions/requirements";
 import { addTag, deleteBranch, deleteContact, deleteItem, removeTag } from "@/lib/actions/customers";
 import { linkCurrentSource } from "@/lib/actions/suppliers";
+import { savePreferredMethods } from "@/lib/actions/agreements";
+import { customerAgreements } from "@/lib/agreements";
 import { loadBusinessScoreData } from "@/lib/data";
 import { q, type Row } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { addDays, displayPhone, fmtDate, fmtDateTime, fmtNum, relDays, todayISO } from "@/lib/format";
+import { getList, labelsOf } from "@/lib/lists";
 import { authorityLabel, label, SEVERITY_HELP } from "@/lib/options";
 import { monthlyDemand, nextPurchase, scoreRequirement } from "@/lib/scoring";
 
@@ -69,6 +72,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
      order by created_at desc limit 12`,
     [id],
   );
+  const [methodList, agreements] = tab === "summary" ? await Promise.all([getList("purchase_method"), customerAgreements(id)]) : [[], []];
   const supplierList = tab === "problems" && sources.length ? await q("select id, display_name from supplier where archived_at is null order by display_name") : [];
   const ctxFor = await loadBusinessScoreData(id);
   const scored = reqs.map((r) => ({ r, ...scoreRequirement(r, ctxFor(r)), np: nextPurchase(r), md: monthlyDemand(r) }));
@@ -87,6 +91,22 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
     { key: "history", label: "Conversations & deals", count: interactions.length },
   ].map((t) => ({ ...t, href: `/customers/${id}?tab=${t.key}` }));
 
+  const [sectorList, typeList, interestRows] = await Promise.all([
+    getList("sector"),
+    getList("customer_type"),
+    q(
+      `select c.name, bool_or(src = 'chosen') as chosen from (
+         select category_id, 'chosen' as src from business_interest where business_id = $1
+         union all
+         select coalesce(pc.parent_id, r.category_id), 'need' from product_requirement r join product_category pc on pc.id = r.category_id
+         where r.business_id = $1 and r.archived_at is null) x join product_category c on c.id = x.category_id
+       group by c.name, c.sort_order order by c.sort_order, c.name`,
+      [id],
+    ),
+  ]);
+  const sectorLabels = labelsOf(sectorList);
+  const typeLabel = b.customer_type ? (labelsOf(typeList)[b.customer_type] ?? label(b.customer_type)) : null;
+
   return (
     <>
       <div className="mb-4">
@@ -97,7 +117,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
           <div className="min-w-0">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{b.trading_name}</h1>
             <p className="mt-1 text-sm text-muted">
-              {label(b.business_type)}
+              {b.business_type && b.business_type !== "individual" ? label(b.business_type) : b.customer_kind === "individual" ? "Person" : "Business"}
               {main && (main.area || main.sub_city) && <> · {[...new Set([main.area, main.sub_city].filter(Boolean))].join(", ")}</>}
               {main?.gps_lat != null && (
                 <>
@@ -110,8 +130,33 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               {" · "}
               {b.code}
             </p>
+            {(Array.isArray(b.sectors) && b.sectors.length > 0) || interestRows.length > 0 ? (
+              <p className="mt-1 text-sm">
+                {Array.isArray(b.sectors) && b.sectors.length > 0 && (
+                  <span>
+                    <span className="text-muted">Sector: </span>
+                    {(b.sectors as string[]).map((s) => sectorLabels[s] ?? label(s)).join(", ")}
+                  </span>
+                )}
+                {Array.isArray(b.sectors) && b.sectors.length > 0 && interestRows.length > 0 && <span className="text-muted"> · </span>}
+                {interestRows.length > 0 && (
+                  <span title="Ticked on the profile, plus categories of their product needs">
+                    <span className="text-muted">Interested in: </span>
+                    {interestRows.map((r) => r.name).join(", ")}
+                  </span>
+                )}
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <StatusChip status={b.relationship_stage} />
+              {typeLabel && (
+                <Link href={`/customers/${id}/edit`} title={b.customer_type_basis === "assumption" ? "Filled in by the app — tap to check" : "Customer type"}>
+                  <Chip tone={b.customer_type_basis === "assumption" ? "warn" : "brand"}>
+                    {typeLabel}
+                    {b.customer_type_basis === "assumption" && " ?"}
+                  </Chip>
+                </Link>
+              )}
               {b.confidentiality_level !== "standard" && <Chip tone="warn">🔒 {label(b.confidentiality_level)}</Chip>}
               {reqs.length > 0 && (
                 <Link href={`/customers/${id}?tab=products`} className="inline-flex items-center gap-1.5 text-sm text-muted" title="The highest priority score among this customer's products">
@@ -192,6 +237,53 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             ) : (
               <p className="text-sm text-muted">No requests or orders yet.</p>
             )}
+          </Card>
+          <Card title="Buying arrangements" className="mb-4">
+            <div id="arrangements" className="scroll-mt-20 space-y-3">
+              <form action={savePreferredMethods} className="space-y-2">
+                <input type="hidden" name="business_id" value={id} />
+                <p className="text-sm text-muted">Ways this customer likes to buy. Each request still gets its own method.</p>
+                <div className="flex flex-wrap gap-2">
+                  {methodList
+                    .filter((m) => !m.archived || (b.preferred_methods ?? []).includes(m.code))
+                    .map((m) => (
+                      <label
+                        key={m.code}
+                        title={m.description ?? undefined}
+                        className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface px-3 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/10 has-[:checked]:text-brand"
+                      >
+                        <input type="checkbox" name="preferred_methods" value={m.code} defaultChecked={(b.preferred_methods ?? []).includes(m.code)} className="sr-only" />
+                        {m.label}
+                      </label>
+                    ))}
+                </div>
+                <button className="btn-ghost px-3 py-1 text-sm">Save preferred methods</button>
+              </form>
+              {agreements.length > 0 && (
+                <ul className="divide-y divide-line border-t border-line text-sm">
+                  {agreements.map((a) => (
+                    <li key={a.id}>
+                      <Link href={`/agreements/${a.kind}/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span>
+                          <span className="text-muted">{a.kind === "exclusive" ? "Exclusive" : "Regular supply"} {a.code}</span> · {a.title}
+                          {a.next_due && <> · next {fmtDate(a.next_due)}</>}
+                          {a.until && <> · until {fmtDate(a.until)}</>}
+                        </span>
+                        <StatusChip status={a.status} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex flex-wrap gap-3 text-sm">
+                <Link href={`/agreements/new?kind=exclusive&customer=${id}`} className="text-brand">
+                  + Exclusivity agreement
+                </Link>
+                <Link href={`/agreements/new?kind=supply&customer=${id}`} className="text-brand">
+                  + Regular supply
+                </Link>
+              </div>
+            </div>
           </Card>
           <Summary b={b} id={id} scored={scored} problems={problems} contacts={contacts} interactions={interactions} followUps={followUps} reqName={reqName} today={today} tags={tags} />
         </>

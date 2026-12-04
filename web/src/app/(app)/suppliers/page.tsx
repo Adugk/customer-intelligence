@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getList } from "@/lib/lists";
 import { Chip, Empty, PageHeader, StatusChip } from "@/components/ui";
 import { q } from "@/lib/db";
 import { fmtDate } from "@/lib/format";
@@ -25,7 +26,8 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
       or exists (select 1 from supplier_contact c where c.supplier_id = s.id and c.name ilike ${s}))`);
   }
   if (isOneOf(OPT.verification, check)) where.push(`s.verification_status = ${p(check)}`);
-  if (isOneOf(OPT.sectors, sector)) where.push(`s.categories ? ${p(sector)}`);
+  const sectorList = await getList("sector");
+  if (sectorList.some((o) => o.code === sector)) where.push(`s.categories ? ${p(sector)}`);
   if (country) where.push(`s.country = ${p(country)}`);
 
   const rows = await q(
@@ -63,9 +65,9 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
           </select>
           <select name="sector" defaultValue={sector} className="inp">
             <option value="">Any products</option>
-            {OPT.sectors.map((v) => (
-              <option key={v} value={v}>
-                {label(v)}
+            {sectorList.filter((o) => !o.archived).map((o) => (
+              <option key={o.code} value={o.code}>
+                {o.label}
               </option>
             ))}
           </select>

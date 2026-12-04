@@ -3,12 +3,14 @@ import { PageHeader } from "@/components/ui";
 import { logout } from "../../(auth)/actions";
 
 const LINKS = [
+  { href: "/prospects", label: "Prospects", desc: "Businesses and people you want to approach" },
   { href: "/orders", label: "Orders", desc: "Customer orders and supplier orders" },
   { href: "/suppliers", label: "Suppliers", desc: "Who you buy from, their products and prices" },
   { href: "/money", label: "Money", desc: "Exchange rates, payments, who owes what" },
   { href: "/follow-ups", label: "Follow-ups", desc: "Calls, visits and messages you planned" },
   { href: "/pipeline", label: "Old deals", desc: "Deals recorded before requests and orders existed" },
   { href: "/demand", label: "Demand", desc: "How much customers need, added up by product" },
+  { href: "/agreements", label: "Agreements", desc: "Exclusive products and regular supply set up for a customer" },
   { href: "/groups", label: "Buying groups", desc: "Customers who want the same product, bought together" },
   { href: "/products", label: "Products", desc: "Your list of products" },
   { href: "/results", label: "Results", desc: "Which ways of finding customers turn into buyers" },

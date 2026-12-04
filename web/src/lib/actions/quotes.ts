@@ -34,6 +34,13 @@ export async function addRate(fd: FormData) {
 
 // ---------- customer quotes ----------
 
+async function methodOf(fd: FormData, fallback: string | null): Promise<string | null> {
+  if (!fd.has("purchase_method")) return fallback;
+  const m = str(fd, "purchase_method", 60);
+  if (!m) return null;
+  return (await one("select 1 from list_option where list_key = 'purchase_method' and code = $1", [m])) ? m : fallback;
+}
+
 function quoteFields(fd: FormData) {
   return {
     currency: choice(fd, "currency", OPT.currency) ?? "ETB",
@@ -71,15 +78,16 @@ export async function createCustomerQuote(fd: FormData) {
   if (!f.valid_until) back("Please give a date until which this price is valid.");
   if (f.valid_until < todayISO()) back("The “valid until” date is already past.");
   if (estCost != null && f.cost_currency && f.cost_currency !== f.currency && !f.cost_rate_to_quote) back(`Please enter the exchange rate from ${f.cost_currency} to ${f.currency}.`);
+  const method = await methodOf(fd, r.purchase_method ?? null);
   const id = await tx(async (run) => {
     const qt = (
       await run(
         `insert into customer_quote (business_id, sourcing_request_id, currency, valid_until, payment_terms, delivery_estimate, included, exclusions, uncertain,
-           service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
+           service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote, purchase_method)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) returning id`,
         [r.business_id, rid, f.currency, f.valid_until, f.payment_terms, f.delivery_estimate, f.included, f.exclusions, f.uncertain, f.service_fee,
           f.transport_charge, f.duty_charge, f.local_delivery_charge, f.other_charge, f.other_charge_label, f.cost_currency,
-          f.cost_currency === f.currency ? 1 : f.cost_rate_to_quote],
+          f.cost_currency === f.currency ? 1 : f.cost_rate_to_quote, method],
       )
     )[0];
     await run(
@@ -95,7 +103,7 @@ export async function updateCustomerQuote(fd: FormData) {
   await requireUser();
   const id = uuid(fd, "quote_id");
   if (!id) redirect("/requests");
-  const qt = await one("select status from customer_quote where id = $1", [id]);
+  const qt = await one("select status, purchase_method from customer_quote where id = $1", [id]);
   if (qt?.status !== "draft") goQuote(id, "Only a draft can be changed. Make a new version instead.");
   const f = quoteFields(fd);
   if (!f.valid_until || f.valid_until < todayISO()) goQuote(id, "Please give a future “valid until” date.");
@@ -103,13 +111,14 @@ export async function updateCustomerQuote(fd: FormData) {
   const qty = num(fd, "qty", { min: 0 });
   const price = num(fd, "unit_price", { min: 0 });
   if (!qty || !price) goQuote(id, "Quantity and price must be more than zero.");
+  const method = await methodOf(fd, qt.purchase_method ?? null);
   await tx(async (run) => {
     await run(
       `update customer_quote set currency=$2, valid_until=$3, payment_terms=$4, delivery_estimate=$5, included=$6, exclusions=$7, uncertain=$8, service_fee=$9,
          transport_charge=$10, duty_charge=$11, local_delivery_charge=$12, other_charge=$13, other_charge_label=$14, cost_currency=$15,
-         cost_rate_to_quote=$16, updated_at=now() where id=$1`,
+         cost_rate_to_quote=$16, purchase_method=$17, updated_at=now() where id=$1`,
       [id, f.currency, f.valid_until, f.payment_terms, f.delivery_estimate, f.included, f.exclusions, f.uncertain, f.service_fee, f.transport_charge,
-        f.duty_charge, f.local_delivery_charge, f.other_charge, f.other_charge_label, f.cost_currency, f.cost_currency === f.currency ? 1 : f.cost_rate_to_quote],
+        f.duty_charge, f.local_delivery_charge, f.other_charge, f.other_charge_label, f.cost_currency, f.cost_currency === f.currency ? 1 : f.cost_rate_to_quote, method],
     );
     if (lid) {
       await run("update customer_quote_line set description = coalesce($3, description), qty=$4, unit_price=$5, est_unit_cost=$6 where id=$1 and quote_id=$2", [
@@ -145,9 +154,9 @@ export async function reviseQuote(fd: FormData) {
     const n = (
       await run(
         `insert into customer_quote (business_id, sourcing_request_id, revision_of_id, revision_no, currency, valid_until, payment_terms, delivery_estimate,
-           included, exclusions, uncertain, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote)
+           included, exclusions, uncertain, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote, purchase_method)
          select business_id, sourcing_request_id, id, revision_no + 1, currency, greatest(valid_until, current_date + 7), payment_terms, delivery_estimate,
-           included, exclusions, uncertain, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote
+           included, exclusions, uncertain, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, other_charge_label, cost_currency, cost_rate_to_quote, purchase_method
          from customer_quote where id = $1 returning id`,
         [id],
       )

@@ -39,9 +39,9 @@ export async function createOrder(fd: FormData) {
     await run("update customer_quote set status = 'accepted', decided_at = now(), updated_at = now() where id = $1", [qid]);
     const o = (
       await run(
-        `insert into customer_order (business_id, customer_quote_id, currency, rate_to_etb, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, acceptance, notes)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id, code`,
-        [qt.business_id, qid, qt.currency, rate, qt.service_fee, qt.transport_charge, qt.duty_charge, qt.local_delivery_charge, qt.other_charge, acceptance, str(fd, "notes")],
+        `insert into customer_order (business_id, customer_quote_id, currency, rate_to_etb, service_fee, transport_charge, duty_charge, local_delivery_charge, other_charge, acceptance, notes, purchase_method)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning id, code`,
+        [qt.business_id, qid, qt.currency, rate, qt.service_fee, qt.transport_charge, qt.duty_charge, qt.local_delivery_charge, qt.other_charge, acceptance, str(fd, "notes"), qt.purchase_method ?? null],
       )
     )[0];
     // The agreed price and description are copied: later supplier price changes never alter a confirmed order.

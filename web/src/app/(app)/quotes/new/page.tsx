@@ -6,6 +6,7 @@ import { createCustomerQuote } from "@/lib/actions/quotes";
 import { one } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { addDays, fmtNum, todayISO } from "@/lib/format";
+import { getList } from "@/lib/lists";
 import { rateBetween } from "@/lib/money";
 
 export default async function NewQuotePage({ searchParams }: PageProps<"/quotes/new">) {
@@ -23,7 +24,7 @@ export default async function NewQuotePage({ searchParams }: PageProps<"/quotes/
         [r.sourcing_case_id, r.product_id],
       )
     : undefined;
-  const rate = chosen ? await rateBetween(chosen.currency, "ETB") : null;
+  const [rate, methods] = await Promise.all([chosen ? rateBetween(chosen.currency, "ETB") : Promise.resolve(null), getList("purchase_method")]);
   return (
     <div className="max-w-3xl">
       <PageHeader title="Prepare the customer's price" subtitle={`${r.trading_name} · ${fmtNum(r.quantity)} × ${r.description}`} back={{ href: `/requests/${rid}`, label: "Back to request" }} />
@@ -40,7 +41,8 @@ export default async function NewQuotePage({ searchParams }: PageProps<"/quotes/
         <input type="hidden" name="request_id" value={rid} />
         {chosen && <input type="hidden" name="supplier_quote_line_id" value={chosen.id} />}
         <QuoteFields
-          qt={{ currency: "ETB", valid_until: addDays(todayISO(), 7) }}
+          qt={{ currency: "ETB", valid_until: addDays(todayISO(), 7), purchase_method: r.purchase_method }}
+          methods={methods}
           line={{ description: r.description, qty: r.quantity, est_unit_cost: chosen?.unit_price }}
           costCurrency={chosen?.currency}
           suggestedRate={rate}

@@ -1,9 +1,12 @@
 import type { Row } from "@/lib/db";
+import { choosable, type ListItem } from "@/lib/list-utils";
 import { label, OPT } from "@/lib/options";
 import { Area, DateInput, Field, NumberInput, Select, Text } from "./ui";
 
 /** The request form fields, shared by "new request" and "edit request". */
-export function RequestFields({ r, products, contacts }: { r?: Row; products: Row[]; contacts: Row[] }) {
+export function RequestFields({ r, products, contacts, methods, agreements = [] }: { r?: Row; products: Row[]; contacts: Row[]; methods: ListItem[]; agreements?: Row[] }) {
+  const exclusives = agreements.filter((a) => a.kind === "exclusive");
+  const supplies = agreements.filter((a) => a.kind === "supply");
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-3">
@@ -24,6 +27,52 @@ export function RequestFields({ r, products, contacts }: { r?: Row; products: Ro
             </label>
           ))}
         </div>
+      </fieldset>
+      <fieldset className="rounded-lg border border-line p-3">
+        <legend className="px-1 text-sm font-semibold">How will we buy it?</legend>
+        <p className="mb-2 text-xs text-muted">Chosen for this request only — the same customer can use a different method next time.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {choosable(methods, r?.purchase_method).map((m) => (
+            <label key={m.code} className="flex items-start gap-2 rounded-lg border border-line px-3 py-2 text-sm has-[:checked]:border-brand has-[:checked]:bg-brand/10">
+              <input type="radio" name="purchase_method" value={m.code} defaultChecked={r?.purchase_method === m.code} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand)]" />
+              <span>
+                <span className="font-medium">{m.label}</span>
+                {m.description && <span className="block text-xs text-muted">{m.description}</span>}
+              </span>
+            </label>
+          ))}
+          <label className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm text-muted has-[:checked]:border-brand">
+            <input type="radio" name="purchase_method" value="" defaultChecked={!r?.purchase_method} className="h-4 w-4 accent-[var(--brand)]" /> Not decided yet
+          </label>
+        </div>
+        {(exclusives.length > 0 || supplies.length > 0) && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {exclusives.length > 0 && (
+              <Field label="Under exclusivity agreement" hint="Only for the Exclusive method.">
+                <select className="inp" name="exclusivity_id" defaultValue={r?.exclusivity_id ?? ""}>
+                  <option value="">None</option>
+                  {exclusives.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.code} — {a.title} ({label(a.status)})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+            {supplies.length > 0 && (
+              <Field label="Part of supply agreement" hint="Only for Recurring supply.">
+                <select className="inp" name="supply_agreement_id" defaultValue={r?.supply_agreement_id ?? ""}>
+                  <option value="">None</option>
+                  {supplies.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.code} — {a.title} ({label(a.status)})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            )}
+          </div>
+        )}
       </fieldset>
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Needed by *">

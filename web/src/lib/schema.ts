@@ -962,10 +962,172 @@ create index on expense (order_id);
 create index on expense_allocation (order_id)
 `;
 
+
+// 4 Dec 2026 — step A of docs/Business-Expansion-Design.md: editable lists, customer type,
+// broad sectors (old codes mapped, nothing dropped), product interests. Additive only.
+const LISTS_CLASSIFICATION = `
+create table list_option (
+  list_key text not null,
+  code text not null,
+  label text not null,
+  description text,
+  sort_order int not null default 0,
+  archived_at timestamptz,
+  created_at timestamptz not null default now(),
+  primary key (list_key, code)
+);
+insert into list_option (list_key, code, label, description, sort_order) values
+('sector','clothing_fashion','Clothing and fashion',null,0),
+('sector','footwear','Footwear',null,1),
+('sector','bags_accessories','Bags and accessories',null,2),
+('sector','beauty_cosmetics','Beauty, skincare and cosmetics',null,3),
+('sector','haircare','Haircare and hair products',null,4),
+('sector','perfumes','Perfumes and fragrances',null,5),
+('sector','electronics_mobile','Electronics and mobile accessories',null,6),
+('sector','computers_it','Computers and IT equipment',null,7),
+('sector','home_kitchen','Home and kitchen products',null,8),
+('sector','appliances','Household appliances',null,9),
+('sector','furniture_decor','Furniture and home decoration',null,10),
+('sector','construction_hardware','Construction materials and hardware',null,11),
+('sector','tools_industrial','Tools and industrial equipment',null,12),
+('sector','automotive_parts','Automotive and motorcycle parts',null,13),
+('sector','office_stationery','Office supplies and stationery',null,14),
+('sector','baby_children','Baby and children''s products',null,15),
+('sector','toys_games','Toys and games',null,16),
+('sector','sports_outdoor','Sports and outdoor products',null,17),
+('sector','hospitality_supplies','Restaurant and hospitality supplies',null,18),
+('sector','packaging','Packaging materials',null,19),
+('sector','agriculture','Agricultural products and equipment',null,20),
+('sector','medical_pharma','Medical and pharmaceutical',null,21),
+('sector','food_beverage','Food and beverages',null,22),
+('sector','other','Other',null,23),
+('customer_type','individual_consumer','Individual consumer','Buys for themselves or their family',0),
+('customer_type','small_retailer','Small retailer','A shop or seller buying small quantities to resell',1),
+('customer_type','larger_trader','Larger trader','Wholesaler, distributor or importer buying larger quantities',2),
+('customer_type','other','Other',null,3);
+
+update business set sectors = coalesce((select jsonb_agg(distinct case e.v when 'cosmetics_beauty' then 'beauty_cosmetics' when 'hair_salon_supplies' then 'haircare' when 'electronics' then 'electronics_mobile' when 'mobile_accessories' then 'electronics_mobile' when 'clothing_apparel' then 'clothing_fashion' when 'household' then 'home_kitchen' when 'stationery_office' then 'office_stationery' when 'auto_parts' then 'automotive_parts' when 'hardware_tools' then 'construction_hardware' else e.v end) from jsonb_array_elements_text(sectors) e(v)), '[]'::jsonb) where jsonb_array_length(sectors) > 0;
+update supplier set categories = coalesce((select jsonb_agg(distinct case e.v when 'cosmetics_beauty' then 'beauty_cosmetics' when 'hair_salon_supplies' then 'haircare' when 'electronics' then 'electronics_mobile' when 'mobile_accessories' then 'electronics_mobile' when 'clothing_apparel' then 'clothing_fashion' when 'household' then 'home_kitchen' when 'stationery_office' then 'office_stationery' when 'auto_parts' then 'automotive_parts' when 'hardware_tools' then 'construction_hardware' else e.v end) from jsonb_array_elements_text(categories) e(v)), '[]'::jsonb) where jsonb_array_length(categories) > 0;
+
+alter table business alter column business_type drop not null;
+alter table business add column customer_type text;
+alter table business add column customer_type_basis text;
+update business set customer_type = case
+    when customer_kind = 'individual' then 'individual_consumer'
+    when business_type in ('retailer','specialist_retailer','online_seller') then 'small_retailer'
+    when business_type in ('wholesaler','distributor','importer') then 'larger_trader'
+    else 'other' end,
+  customer_type_basis = case when customer_kind = 'individual' then 'confirmed' else 'assumption' end;
+
+create table business_interest (
+  business_id uuid not null references business(id) on delete cascade,
+  category_id uuid not null references product_category(id) on delete cascade,
+  primary key (business_id, category_id)
+);
+create index on business_interest (category_id);
+create index on business (customer_type);
+
+insert into product_category (name, sort_order) select 'Bags & Accessories', 20 where not exists (select 1 from product_category where name = 'Bags & Accessories' and parent_id is null);
+insert into product_category (name, sort_order) select 'Computers & IT', 21 where not exists (select 1 from product_category where name = 'Computers & IT' and parent_id is null);
+insert into product_category (name, sort_order) select 'Home Appliances', 22 where not exists (select 1 from product_category where name = 'Home Appliances' and parent_id is null);
+insert into product_category (name, sort_order) select 'Furniture & Décor', 23 where not exists (select 1 from product_category where name = 'Furniture & Décor' and parent_id is null);
+insert into product_category (name, sort_order) select 'Baby & Children', 24 where not exists (select 1 from product_category where name = 'Baby & Children' and parent_id is null);
+insert into product_category (name, sort_order) select 'Toys & Games', 25 where not exists (select 1 from product_category where name = 'Toys & Games' and parent_id is null);
+insert into product_category (name, sort_order) select 'Sports & Outdoor', 26 where not exists (select 1 from product_category where name = 'Sports & Outdoor' and parent_id is null);
+insert into product_category (name, sort_order) select 'Restaurant & Hospitality', 27 where not exists (select 1 from product_category where name = 'Restaurant & Hospitality' and parent_id is null);
+insert into product_category (name, sort_order) select 'Packaging', 28 where not exists (select 1 from product_category where name = 'Packaging' and parent_id is null);
+insert into product_category (name, sort_order) select 'Agriculture', 29 where not exists (select 1 from product_category where name = 'Agriculture' and parent_id is null);
+update product_category set sort_order = 99 where name = 'Other' and parent_id is null;
+`;
+
+
+// 4 Dec 2026 — step B of docs/Business-Expansion-Design.md: purchase methods per request / price /
+// order / buying group, preferred methods on the customer, exclusivity and supply agreements. Additive only.
+const PURCHASE_METHODS = `
+insert into list_option (list_key, code, label, description, sort_order) values
+('purchase_method','exclusive','Exclusive','A specific product, model, brand, colour or specification sourced for one customer or agreed group, under agreed exclusivity conditions',0),
+('purchase_method','group','Group purchasing','Demand from several customers combined to reach better wholesale prices or the supplier''s minimum order',1),
+('purchase_method','fast','Fast sourcing','Found and supplied quickly; the customer values speed and accepts the price that comes with it',2),
+('purchase_method','recurring','Recurring supply','Repeat purchases on an agreed schedule or quantity — weekly, monthly or as agreed',3),
+('purchase_method','custom','Custom sourcing','Found to the customer''s own requirements — special brand, specification, model or other details',4);
+
+alter table business add column preferred_methods jsonb not null default '[]';
+
+create sequence exclusivity_code_seq;
+create table exclusivity_agreement (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default 'EX-' || lpad(nextval('exclusivity_code_seq')::text, 4, '0'),
+  business_id uuid not null references business(id) on delete cascade,
+  product_id uuid references product(id) on delete set null,
+  title text not null,
+  specification text,
+  min_qty double precision,
+  min_unit text,
+  min_value double precision,
+  min_currency text,
+  min_period text,
+  start_date date,
+  end_date date,
+  restriction text not null default 'this_customer_only',
+  restriction_note text,
+  status text not null default 'proposed',
+  status_note text,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create sequence supply_agreement_code_seq;
+create table supply_agreement (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique default 'SA-' || lpad(nextval('supply_agreement_code_seq')::text, 4, '0'),
+  business_id uuid not null references business(id) on delete cascade,
+  requirement_id uuid references product_requirement(id) on delete set null,
+  product_id uuid references product(id) on delete set null,
+  description text not null,
+  specification text,
+  qty double precision not null,
+  unit text not null default 'piece',
+  interval_value int not null default 1,
+  interval_unit text not null default 'month',
+  next_due date,
+  lead_days int not null default 14,
+  use_type text not null default 'unsure',
+  price_basis text not null default 'quote_each_time',
+  fixed_price double precision,
+  price_currency text,
+  price_fixed_until date,
+  delivery_place text,
+  start_date date,
+  end_date date,
+  status text not null default 'active',
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (qty > 0),
+  check (interval_value > 0)
+);
+
+alter table sourcing_request add column purchase_method text;
+alter table sourcing_request add column exclusivity_id uuid references exclusivity_agreement(id) on delete set null;
+alter table sourcing_request add column supply_agreement_id uuid references supply_agreement(id) on delete set null;
+alter table customer_quote add column purchase_method text;
+alter table customer_order add column purchase_method text;
+alter table buying_group add column purchase_method text not null default 'group';
+
+create index on exclusivity_agreement (business_id);
+create index on exclusivity_agreement (product_id);
+create index on supply_agreement (business_id);
+create index on supply_agreement (next_due);
+create index on sourcing_request (purchase_method)
+`;
+
 export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: "001_init", sql: INIT },
   { id: "002_seed_categories", sql: SEED_CATEGORIES },
   { id: "003_customer_refinements", sql: CUSTOMER_REFINEMENTS },
   { id: "004_suppliers", sql: SUPPLIERS },
   { id: "005_sourcing_orders", sql: SOURCING_ORDERS },
+  { id: "006_lists_classification", sql: LISTS_CLASSIFICATION },
+  { id: "007_purchase_methods", sql: PURCHASE_METHODS },
 ];
