@@ -23,14 +23,32 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
   );
 }
 
-export function Card({ title, action, children, className = "" }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, action, children, className = "", id }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card p-4 ${className}`}>
+    <section id={id} className={`card p-4 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-2">
           {title && <h2 className="text-sm font-semibold text-ink">{title}</h2>}
           {action}
         </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** The one thing to do next on a record. Always the first box on the page, always the same look. */
+export function NextStep({ text, href, children }: { text?: ReactNode; href?: string; children?: ReactNode }) {
+  return (
+    <section className="card border-brand/50 p-4">
+      <h2 className="mb-2 text-xs font-semibold tracking-wide text-brand uppercase">Next step</h2>
+      {href ? (
+        <Link href={href} className="flex items-center justify-between gap-3 rounded-lg bg-brand/10 p-3 text-sm font-medium text-brand hover:bg-brand/15">
+          <span>{text}</span>
+          <span aria-hidden>→</span>
+        </Link>
+      ) : (
+        text && <p className="text-sm">{text}</p>
       )}
       {children}
     </section>
@@ -68,10 +86,12 @@ export function BasisBadge({ basis, verifiedAt, staleAfterDays }: { basis?: stri
   );
 }
 
-export function KV({ items }: { items: [ReactNode, ReactNode][] }) {
+export function KV({ items, hideEmpty }: { items: [ReactNode, ReactNode][]; hideEmpty?: boolean }) {
+  const shown = hideEmpty ? items.filter(([, v]) => v != null && v !== "" && v !== "—") : items;
+  if (!shown.length) return <p className="text-sm text-muted">Nothing recorded yet.</p>;
   return (
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-      {items.map(([k, v], i) => (
+      {shown.map(([k, v], i) => (
         <div key={i} className="flex justify-between gap-3 border-b border-line/60 pb-1.5 sm:block sm:border-0 sm:pb-0">
           <dt className="text-muted">{k}</dt>
           <dd className="text-right font-medium sm:text-left">{v ?? "—"}</dd>
@@ -177,6 +197,21 @@ export function BasisFields({ prefix = "", basis, verifiedAt, defaultBasis = "co
   );
 }
 
+/** Optional fields inside a form, hidden until the user opens them. Never put required fields in here. */
+export function MoreFields({ summary = "More details (optional)", children, open }: { summary?: string; children: ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group rounded-lg border border-dashed border-line">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-brand">
+        <span className="inline-block w-3 transition group-open:rotate-90" aria-hidden>
+          ›
+        </span>
+        {summary}
+      </summary>
+      <div className="space-y-3 border-t border-dashed border-line p-3">{children}</div>
+    </details>
+  );
+}
+
 export function Submit({ children = "Save", className = "" }: { children?: ReactNode; className?: string }) {
   return (
     <button type="submit" className={`btn-primary ${className}`}>
@@ -234,7 +269,37 @@ export function ScorePill({ score, completeness }: { score: number; completeness
   );
 }
 
-/** One status badge style for the whole app (grey / blue / amber / green / red). */
+/** One status badge style for the whole app. Colour plus a mark, so the meaning is clear without relying on colour alone. */
+const DONE = new Set(["completed", "delivered", "done", "received", "closed_won", "passed", "closed"]);
 export function StatusChip({ status }: { status: string | null | undefined }) {
-  return <Chip tone={toneOf(status)}>{label(status)}</Chip>;
+  const done = !!status && DONE.has(status);
+  const tone = done ? "ok" : toneOf(status);
+  const mark = done ? "✓" : tone === "warn" ? "!" : tone === "danger" ? "✕" : null;
+  return (
+    <Chip tone={tone}>
+      {mark && <span aria-hidden>{mark}</span>}
+      {label(status)}
+    </Chip>
+  );
+}
+
+/** One-line key to the status colours. */
+export function StatusLegend() {
+  return (
+    <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
+      <span>Status:</span>
+      <Chip>Not started</Chip>
+      <Chip tone="info">In progress</Chip>
+      <Chip tone="ok">Confirmed</Chip>
+      <Chip tone="ok">
+        <span aria-hidden>✓</span>Done
+      </Chip>
+      <Chip tone="warn">
+        <span aria-hidden>!</span>Needs attention
+      </Chip>
+      <Chip tone="danger">
+        <span aria-hidden>✕</span>Stopped
+      </Chip>
+    </p>
+  );
 }

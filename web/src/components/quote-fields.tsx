@@ -2,7 +2,7 @@ import type { Row } from "@/lib/db";
 import type { ListItem } from "@/lib/list-utils";
 import { choosable } from "@/lib/list-utils";
 import { OPT } from "@/lib/options";
-import { Area, Card, DateInput, Field, NumberInput, Select, Text } from "./ui";
+import { Area, Card, DateInput, Field, MoreFields, NumberInput, Select, Text } from "./ui";
 
 /** Customer-quote form fields (new quote and edit draft). */
 export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: { qt?: Row; line?: Row; costCurrency?: string | null; suggestedRate?: number | null; methods?: ListItem[] }) {
@@ -43,6 +43,10 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           <Field label="Our service fee" hint="What we charge for finding and buying the goods.">
             <NumberInput name="service_fee" defaultValue={qt?.service_fee} />
           </Field>
+        </div>
+        <div className="mt-3">
+        <MoreFields summary="Transport, customs, delivery and other charges (optional)" open={[qt?.transport_charge, qt?.duty_charge, qt?.local_delivery_charge, qt?.other_charge].some((v) => v != null && Number(v) !== 0)}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <Field label="Transport (estimate)">
             <NumberInput name="transport_charge" defaultValue={qt?.transport_charge} />
           </Field>
@@ -59,6 +63,8 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
             <Text name="other_charge_label" defaultValue={qt?.other_charge_label} />
           </Field>
         </div>
+        </MoreFields>
+        </div>
       </Card>
       <Card title="Terms the customer sees">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -68,6 +74,10 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           <Field label="Expected delivery time" hint="e.g. 2–3 weeks after the deposit">
             <Text name="delivery_estimate" defaultValue={qt?.delivery_estimate} />
           </Field>
+        </div>
+        <div className="mt-3">
+        <MoreFields summary="What's included, not included, and not certain yet (optional)" open={!!(qt?.included || qt?.exclusions || qt?.uncertain)}>
+        <div className="grid gap-3 sm:grid-cols-2">
           <Field label="What's included">
             <Area name="included" defaultValue={qt?.included} rows={2} />
           </Field>
@@ -77,6 +87,8 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           <Field label="Not certain yet" className="sm:col-span-2" hint="Be honest about what may change, e.g. customs charges are an estimate">
             <Area name="uncertain" defaultValue={qt?.uncertain} rows={2} />
           </Field>
+        </div>
+        </MoreFields>
         </div>
       </Card>
       <Card title="Our cost (private — never shown to the customer)">

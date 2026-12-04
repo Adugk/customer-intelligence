@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExpenseForm, ExpenseList, PaymentForm, PaymentList } from "@/components/money-forms";
-import { Area, Card, Chip, DateInput, Details, ErrorNote, Field, NumberInput, PageHeader, StatusChip, Submit, Text } from "@/components/ui";
+import { Area, Card, Chip, DateInput, Details, ErrorNote, Field, NextStep, NumberInput, PageHeader, StatusChip, Submit, Text } from "@/components/ui";
 import { cancelOrder, closeOrder, recordDelivery } from "@/lib/actions/orders";
 import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
@@ -20,7 +20,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
     [id],
   );
   if (!o) notFound();
-  const lines = await q("select ol.*, r.code as request_code, r.use_type from customer_order_line ol left join sourcing_request r on r.id = ol.request_id where ol.order_id = $1", [id]);
+  const lines = await q("select ol.*, r.code as request_code, r.use_type, r.sourcing_case_id from customer_order_line ol left join sourcing_request r on r.id = ol.request_id where ol.order_id = $1", [id]);
   const lineIds = lines.map((l) => l.id);
   const [pos, payments, expenses, history, money, rate, methods] = await Promise.all([
     q(
@@ -48,6 +48,24 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
   const canDeliver = !done && lines.some((l) => per(l.id, "received") > Number(l.delivered_qty));
   const cancelled = o.status === "cancelled";
   const refundDue = cancelled ? Math.max(0, -money.owedEtb) : 0;
+  const caseId = lines.find((l) => l.sourcing_case_id)?.sourcing_case_id as string | undefined;
+  const openPo = uniquePos.find((p) => !["closed", "cancelled", "received"].includes(p.status));
+  const step: { text: string; href?: string } =
+    o.status === "cancelled"
+      ? { text: refundDue > 1 ? `This order was cancelled. A refund of ${fmtNum(refundDue, 2)} ETB is still due — record it under Payments.` : "This order was cancelled." }
+      : o.status === "closed"
+        ? { text: "This order is finished. Nothing more to do." }
+        : o.status === "delivered"
+          ? { text: "Delivered. Check the costs, then close the order to make the profit final.", href: "#close" }
+          : canDeliver
+            ? { text: "Goods have arrived. Record the delivery to the customer.", href: "#deliver" }
+            : uniquePos.length === 0
+              ? caseId
+                ? { text: "Order the goods from the supplier.", href: `/purchase-orders/new?case=${caseId}` }
+                : { text: "Order the goods from the supplier." }
+              : openPo
+                ? { text: `Waiting for the goods. When they arrive, record them on supplier order ${openPo.code}.`, href: `/purchase-orders/${openPo.id}` }
+                : { text: "Waiting for the goods from the supplier." };
 
   return (
     <div className="max-w-4xl">
@@ -72,6 +90,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
       </div>
 
       <div className="space-y-4">
+        <NextStep text={step.text} href={step.href} />
         <Card title="Products">
           <div className="-mx-4 overflow-x-auto px-4">
             <table className="w-full min-w-[620px] text-sm">
@@ -125,7 +144,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               ))}
             </p>
           )}
-          {uniquePos.length === 0 && !done && <p className="mt-2 text-sm text-muted">Nothing bought yet. Make the supplier order from the supplier search (open the request, then “Finding suppliers”).</p>}
+          {uniquePos.length === 0 && !done && <p className="mt-2 text-sm text-muted">Nothing bought from a supplier yet.</p>}
         </Card>
 
         <Card title="Money">
@@ -147,8 +166,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
           </div>
           {o.status !== "cancelled" && (
             money.unknown.length ? (
-              <p className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-                <strong>Profit is not final.</strong> Costs not recorded yet: {money.unknown.join(", ")}.
+              <p className="mt-3 rounded-lg bg-surface-2 p-3 text-sm">
+                <strong>Profit is not final yet.</strong> Costs not recorded yet: {money.unknown.join(", ")}.
               </p>
             ) : !money.final ? (
               <p className="mt-3 text-sm text-muted">All expected costs are recorded. The profit becomes final when you close the order.</p>
@@ -182,7 +201,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         </Card>
 
         {canDeliver && (
-          <Card title="Record delivery to the customer">
+          <Card title="Record delivery to the customer" className="scroll-mt-20" id="deliver">
             <form action={recordDelivery} className="space-y-3">
               <input type="hidden" name="order_id" value={id} />
               {lines.map((l) => {
@@ -211,7 +230,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
         {o.delivery_note && <p className="whitespace-pre-wrap text-sm text-muted">Delivery: {o.delivery_note}</p>}
 
         {o.status === "delivered" && (
-          <Card title="Close the order">
+          <Card title="Close the order" className="scroll-mt-20" id="close">
             <form action={closeOrder} className="space-y-3">
               <input type="hidden" name="order_id" value={id} />
               {money.unknown.length > 0 && (

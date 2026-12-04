@@ -75,9 +75,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <p className="mb-3 text-sm text-muted">
           Downloads everything in the app — customers, people, products, problems, conversations, follow-ups and deals — as one file. Keep it somewhere safe, such as a private USB stick or private cloud folder. It contains private information, including supplier names. Do this about once a month.
         </p>
-        <a href="/api/export/backup" className="btn-primary">
-          Download full backup
-        </a>
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/export/backup" className="btn-primary">
+            Download full backup
+          </a>
+          <a href="/api/export/customers" className="btn-ghost">
+            Download customer list (spreadsheet)
+          </a>
+        </div>
       </Card>
 
       <Card title="Priority score: money levels">
@@ -103,9 +108,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </form>
       </Card>
 
-      <p className="text-sm text-muted">
-        See also: <Link href="/results" className="text-brand">Results</Link> — which ways of finding customers turn into buyers.
-      </p>
+      <Card title="Older records">
+        <p className="mb-3 text-sm text-muted">Deals recorded before requests and orders were added to the app. You can still open and finish them.</p>
+        <Link href="/pipeline" className="btn-ghost">
+          Open old deals
+        </Link>
+      </Card>
     </div>
   );
 }

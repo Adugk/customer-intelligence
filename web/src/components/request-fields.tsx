@@ -1,7 +1,7 @@
 import type { Row } from "@/lib/db";
 import { choosable, type ListItem } from "@/lib/list-utils";
 import { label, OPT } from "@/lib/options";
-import { Area, DateInput, Field, NumberInput, Select, Text } from "./ui";
+import { Area, DateInput, Field, MoreFields, NumberInput, Select, Text } from "./ui";
 
 /** The request form fields, shared by "new request" and "edit request". */
 export function RequestFields({ r, products, contacts, methods, agreements = [] }: { r?: Row; products: Row[]; contacts: Row[]; methods: ListItem[]; agreements?: Row[] }) {
@@ -9,12 +9,18 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
   const supplies = agreements.filter((a) => a.kind === "supply");
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="What do they want? *" className="sm:col-span-2" hint="Exact product, e.g. iPhone 15 Pro 256GB, Natural Titanium">
-          <Text name="description" defaultValue={r?.description} required />
-        </Field>
+      <Field label="What do they want? *" hint="Exact product, e.g. iPhone 15 Pro 256GB, Natural Titanium">
+        <Text name="description" defaultValue={r?.description} required />
+      </Field>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="How many? *">
           <NumberInput name="quantity" defaultValue={r?.quantity} />
+        </Field>
+        <Field label="Counted in">
+          <Select name="unit" options={OPT.unit} defaultValue={r?.unit ?? "piece"} blank={false} />
+        </Field>
+        <Field label="Needed by *" className="col-span-2 sm:col-span-1">
+          <DateInput name="needed_by" defaultValue={r?.needed_by} />
         </Field>
       </div>
       <fieldset className="rounded-lg border border-line p-3">
@@ -74,17 +80,12 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
           </div>
         )}
       </fieldset>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field label="Needed by *">
-          <DateInput name="needed_by" defaultValue={r?.needed_by} />
-        </Field>
+      <MoreFields open={!!(r?.specification || r?.target_price || r?.reference_link || r?.product_id)}>
+      <div className="grid gap-3 sm:grid-cols-2">
         <Field label="How urgent">
           <Select name="urgency" options={OPT.urgency} defaultValue={r?.urgency} />
         </Field>
-        <Field label="Unit (how it is counted)">
-          <Select name="unit" options={OPT.unit} defaultValue={r?.unit ?? "piece"} blank={false} />
-        </Field>
-        <Field label="Same as this product in your list" className="sm:col-span-2" hint="Needed to compare suppliers and combine customers.">
+        <Field label="Same as this product in your list" hint="Needed to compare suppliers and combine customers.">
           <select className="inp" name="product_id" defaultValue={r?.product_id ?? ""}>
             <option value="">Not linked</option>
             {products.map((p) => (
@@ -104,10 +105,6 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
             ))}
           </select>
         </Field>
-      </div>
-      <details className="rounded-lg border border-line p-3" open={!!(r?.specification || r?.target_price || r?.reference_link)}>
-        <summary className="cursor-pointer text-sm font-semibold">More details (optional)</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <Field label="Details" className="sm:col-span-2" hint="Size, colour, version, original or not…">
             <Area name="specification" defaultValue={r?.specification} rows={2} />
           </Field>
@@ -132,8 +129,8 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
           <Field label="Notes" className="sm:col-span-2">
             <Area name="notes" defaultValue={r?.notes} rows={2} />
           </Field>
-        </div>
-      </details>
+      </div>
+      </MoreFields>
     </div>
   );
 }

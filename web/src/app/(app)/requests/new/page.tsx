@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RequestFields } from "@/components/request-fields";
 import { ErrorNote, PageHeader, Submit } from "@/components/ui";
@@ -10,7 +11,7 @@ import { getList } from "@/lib/lists";
 export default async function NewRequestPage({ searchParams }: PageProps<"/requests/new">) {
   const sp = await searchParams;
   const bid = typeof sp.customer === "string" && isUuid(sp.customer) ? sp.customer : null;
-  if (!bid) notFound();
+  if (!bid) return <PickCustomer />;
   const b = await one("select id, trading_name from business where id = $1", [bid]);
   if (!b) notFound();
   const reqId = typeof sp.need === "string" && isUuid(sp.need) ? sp.need : null;
@@ -33,6 +34,37 @@ export default async function NewRequestPage({ searchParams }: PageProps<"/reque
         {need && <input type="hidden" name="requirement_id" value={need.id} />}
         <RequestFields r={prefill} products={products} contacts={contacts} methods={methods} agreements={agreements.filter((a) => a.status !== "ended")} />
         <Submit>Save request</Submit>
+      </form>
+    </div>
+  );
+}
+
+/** Step 1 when "New request" is started from the menu: choose the customer. */
+async function PickCustomer() {
+  const customers = await q("select id, trading_name, code from business where archived_at is null and merged_into_business_id is null order by trading_name limit 1000");
+  return (
+    <div className="max-w-xl">
+      <PageHeader title="New request" subtitle="Which customer is asking?" />
+      <form className="card space-y-4 p-4">
+        <label className="block">
+          <span className="lbl">Customer *</span>
+          <select name="customer" required className="inp" defaultValue="">
+            <option value="" disabled>
+              — Choose a customer —
+            </option>
+            {customers.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.trading_name} ({c.code})
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-primary">Continue</button>
+          <Link href="/customers/new" className="text-sm text-brand">
+            New customer? Add them first
+          </Link>
+        </div>
       </form>
     </div>
   );

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Chip, Empty, PageHeader, StatusChip } from "@/components/ui";
+import { Chip, Empty, PageHeader, StatusChip, StatusLegend, Tabs } from "@/components/ui";
 import { q } from "@/lib/db";
 import { codesOf, getList, labelsOf } from "@/lib/lists";
 import { fmtDate, fmtNum, todayISO } from "@/lib/format";
@@ -32,24 +32,29 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   ];
   return (
     <>
-      <PageHeader title="Requests" subtitle="Specific products customers asked you to find. A request becomes an order once the customer confirms in writing or pays." />
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {filters.map(([k, l]) => (
-          <Link key={k} href={`/requests?status=${k}${method ? `&method=${method}` : ""}`} className={`chip min-h-9 px-3 text-sm ${status === k ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
-            {l}
+      <PageHeader
+        title="Requests"
+        subtitle="Products customers asked you to find. A request becomes an order once the customer confirms in writing or pays."
+        actions={
+          <Link href="/requests/new" className="btn-primary">
+            + New request
           </Link>
-        ))}
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-1.5 text-sm">
-        <span className="text-muted">Buying method:</span>
-        {[["", "Any"], ...methodList.filter((m) => !m.archived).map((m) => [m.code, m.label]), ["none", "Not chosen"]].map(([k, l]) => (
-          <Link key={k || "any"} href={`/requests?status=${status}${k ? `&method=${k}` : ""}`} className={`chip min-h-8 px-3 ${method === k ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
-            {l}
-          </Link>
-        ))}
-      </div>
+        }
+      />
+      <Tabs current={status} tabs={filters.map(([k, l]) => ({ key: k, label: l, href: `/requests?status=${k}${method ? `&method=${method}` : ""}` }))} />
+      <details className="mb-3 text-sm" open={!!method}>
+        <summary className="cursor-pointer text-muted">Filter by buying method{method ? `: ${method === "none" ? "Not chosen" : (methodLabels[method] ?? label(method))}` : ""}</summary>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {[["", "Any"], ...methodList.filter((m) => !m.archived).map((m) => [m.code, m.label]), ["none", "Not chosen"]].map(([k, l]) => (
+            <Link key={k || "any"} href={`/requests?status=${status}${k ? `&method=${k}` : ""}`} className={`chip min-h-9 px-3 ${method === k ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
+              {l}
+            </Link>
+          ))}
+        </div>
+      </details>
+      <StatusLegend />
       {rows.length === 0 ? (
-        <Empty>No requests here. Open a customer and tap “New request”.</Empty>
+        <Empty>No requests here. Tap “New request” to add one.</Empty>
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => {
@@ -62,7 +67,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
                       {fmtNum(r.quantity)} × {r.description}
                     </div>
                     <div className="text-sm text-muted">
-                      {r.trading_name} · {label(r.use_type)} · {r.code}
+                      {r.trading_name}{r.use_type !== "unsure" && <> · {label(r.use_type)}</>} · {r.code}
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-1.5 sm:justify-end">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { RequestFields } from "@/components/request-fields";
-import { Card, Chip, Details, ErrorNote, Field, KV, StatusChip, Submit, Text } from "@/components/ui";
+import { Card, Chip, Details, ErrorNote, Field, KV, NextStep, StatusChip, Submit, Text } from "@/components/ui";
 import { closeRequest, startCase, updateRequest } from "@/lib/actions/requests";
 import { q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
@@ -49,7 +49,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
   let next: ReactNode;
   if (order) next = <NextLink href={`/orders/${order.id}`} text={`Order ${order.code} — ${label(order.status)}. Open the order.`} />;
   else if (closed) next = <p className="text-sm text-muted">This request is {label(r.status).toLowerCase()}.</p>;
-  else if (gaps.length) next = <p className="text-sm">Fill in: <strong>{gaps.join(", ")}</strong> (under “Edit request” below).</p>;
+  else if (gaps.length) next = <p className="text-sm">Fill in: <strong>{gaps.join(", ")}</strong>. The form is open below, under “Edit request”.</p>;
   else if (!kase)
     next = (
       <form action={startCase}>
@@ -88,7 +88,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
 
       <div className="space-y-4">
-        <Card title="Next step">{next}</Card>
+        <NextStep>{next}</NextStep>
 
         <ComplianceNote useType={r.use_type} regulated={!!r.is_regulated} category={r.category_name} />
 
@@ -131,6 +131,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
 
         <Card title="The request">
           <KV
+            hideEmpty
             items={[
               ["Product in your list", r.product_name ?? <span className="text-amber-700 dark:text-amber-300">Not linked yet</span>],
               ["Details", r.specification],

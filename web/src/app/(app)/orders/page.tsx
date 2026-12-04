@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Chip, Empty, PageHeader, StatusChip } from "@/components/ui";
+import { Chip, Empty, PageHeader, StatusChip, StatusLegend, Tabs } from "@/components/ui";
 import { q } from "@/lib/db";
 import { fmtDate, fmtNum } from "@/lib/format";
 
@@ -26,15 +26,17 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   return (
     <>
       <PageHeader title="Orders" subtitle="Customer orders are what customers confirmed. Supplier orders are what you buy to fill them." />
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        <Link href="/orders?view=customer" className={`chip min-h-9 px-3 text-sm ${view === "customer" ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
-          Customer orders
-        </Link>
-        <Link href="/orders?view=supplier" className={`chip min-h-9 px-3 text-sm ${view === "supplier" ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
-          Supplier orders
-        </Link>
-        <Link href={`/orders?view=${view}${showDone ? "" : "&done=1"}`} className="chip min-h-9 bg-surface-2 px-3 text-sm text-muted">
-          {showDone ? "Hide finished" : "Show finished too"}
+      <Tabs
+        current={view}
+        tabs={[
+          { key: "customer", label: "Customer orders", href: `/orders?view=customer${showDone ? "&done=1" : ""}` },
+          { key: "supplier", label: "Supplier orders", href: `/orders?view=supplier${showDone ? "&done=1" : ""}` },
+        ]}
+      />
+      <div className="mb-1 flex flex-wrap items-start justify-between gap-2">
+        <StatusLegend />
+        <Link href={`/orders?view=${view}${showDone ? "" : "&done=1"}`} className="mb-3 text-sm text-brand">
+          {showDone ? "Hide finished orders" : "Show finished orders too"}
         </Link>
       </div>
       {orders.length === 0 ? (

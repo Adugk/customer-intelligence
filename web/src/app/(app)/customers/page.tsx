@@ -88,7 +88,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
               Prospects
             </Link>
             <Link href="/customers/new" className="btn-primary">
-              + Add customer
+              + New customer
             </Link>
           </>
         }
@@ -123,7 +123,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
 
       {rows.length === 0 ? (
         <Empty>
-          {filtered || search ? "No customers found. Try fewer filters." : "No customers yet. Tap “Add customer” to add the first one."}
+          {filtered || search ? "No customers found. Try fewer filters." : "No customers yet. Tap “New customer” to add the first one."}
         </Empty>
       ) : (
         <ul className="space-y-2">

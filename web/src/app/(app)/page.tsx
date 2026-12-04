@@ -54,7 +54,7 @@ export default async function Dashboard() {
       (select count(*)::int from purchase_order where status in ('sent','confirmed_by_supplier','part_received')) as to_receive,
       (select count(*)::int from customer_order where status in ('received','part_delivered')) as to_deliver`)
   )[0];
-  const top = [...scored].sort((a, b) => b.score - a.score).slice(0, 8);
+  const top = [...scored].filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
   const upcoming = scored
     .map((s) => ({ ...s, np: nextPurchase(s.req) }))
     .filter((s) => s.np.date && s.np.date >= today && daysBetween(today, s.np.date) <= 30)
@@ -65,33 +65,18 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title="Today"
-        subtitle={fmtDate(today)}
-        actions={
-          <Link href="/customers/new" className="btn-primary hidden md:inline-flex">
-            + Add customer
-          </Link>
-        }
-      />
-
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label="Customers" value={c.businesses} href="/customers" />
-        <Stat label="Products customers want" value={c.active_reqs} href="/customers?has=active" />
-        <Stat label="Ready to quote" value={c.qualified} href="/demand" />
-        <Stat label="Open deals" value={c.open_opps} href="/pipeline" />
-        <Stat label="Follow-ups this week" value={c.upcoming} href="/follow-ups" />
-      </div>
+      <PageHeader title="Today" subtitle={`${fmtDate(today)} · ${c.businesses} ${c.businesses === 1 ? "customer" : "customers"}${c.upcoming > 0 ? ` · ${c.upcoming} more follow-ups this week` : ""}`} />
 
       <h2 className="mb-2 text-sm font-semibold">Work in progress</h2>
-      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Stat label="Requests needing details" value={wip.need_details} href="/requests?status=needs_details" />
-        <Stat label="Finding suppliers" value={wip.finding} href="/requests?status=finding_suppliers" />
-        <Stat label="Quotes waiting for an answer" value={wip.quotes_waiting} href="/requests?status=quote_sent" />
-        <Stat label="Orders to buy" value={wip.to_buy} href="/orders" />
-        <Stat label="Goods to receive" value={wip.to_receive} href="/orders?view=supplier" />
-        <Stat label="Ready to deliver" value={wip.to_deliver} href="/orders" />
-      </div>
+      <p className="mb-2 text-xs text-muted">Each step of an order, from first request to delivery. Tap a step to see the list.</p>
+      <ol className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <Step n={1} label="Requests needing details" value={wip.need_details} href="/requests?status=needs_details" />
+        <Step n={2} label="Finding suppliers" value={wip.finding} href="/requests?status=finding_suppliers" />
+        <Step n={3} label="Quotes waiting for an answer" value={wip.quotes_waiting} href="/requests?status=quote_sent" />
+        <Step n={4} label="Orders to buy" value={wip.to_buy} href="/orders" />
+        <Step n={5} label="Goods to receive" value={wip.to_receive} href="/orders?view=supplier" />
+        <Step n={6} label="Ready to deliver" value={wip.to_deliver} href="/orders" />
+      </ol>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card
@@ -133,6 +118,7 @@ export default async function Dashboard() {
           </Card>
         )}
 
+        {orphans.length > 0 && (
         <Card title="Don't forget these customers" action={<span className="text-xs text-muted">Interested, but no follow-up planned</span>}>
           {orphans.length ? (
             <ul className="divide-y divide-line">
@@ -151,7 +137,9 @@ export default async function Dashboard() {
             <Empty>Every interested customer has a follow-up planned.</Empty>
           )}
         </Card>
+        )}
 
+        {upcoming.length > 0 && (
         <Card title="Customers buying in the next 30 days">
           {upcoming.length ? (
             <ul className="divide-y divide-line">
@@ -173,8 +161,10 @@ export default async function Dashboard() {
             <Empty>No purchases expected in the next 30 days.</Empty>
           )}
         </Card>
+        )}
 
-        <Card title="Best chances to sell" action={<span className="text-xs text-muted">By priority score</span>}>
+        {top.length > 0 && (
+        <Card title="Best chances to sell" action={<span className="text-xs text-muted">Highest priority score first</span>}>
           {top.length ? (
             <ul className="divide-y divide-line">
               {top.map((s) => (
@@ -195,7 +185,9 @@ export default async function Dashboard() {
             <Empty>Add products to your customers to see them here.</Empty>
           )}
         </Card>
+        )}
 
+        {stale.length > 0 && (
         <Card title="Information to check again" action={<span className="text-xs text-muted">Prices and stock get old quickly</span>}>
           {stale.length ? (
             <ul className="divide-y divide-line">
@@ -214,16 +206,23 @@ export default async function Dashboard() {
             <Empty>Everything is up to date.</Empty>
           )}
         </Card>
+        )}
       </div>
     </>
   );
 }
 
-function Stat({ label, value, href }: { label: string; value: number; href: string }) {
+/** One step of the order process. Steps with work in them stand out; empty steps stay quiet. */
+function Step({ n, label, value, href }: { n: number; label: string; value: number; href: string }) {
   return (
-    <Link href={href} className="card block p-3 hover:bg-surface-2">
-      <div className="text-2xl font-semibold tabular-nums">{value}</div>
-      <div className="text-xs text-muted">{label}</div>
-    </Link>
+    <li>
+      <Link href={href} className={`card flex h-full items-start gap-2 p-3 hover:bg-surface-2 ${value > 0 ? "border-brand/50" : ""}`}>
+        <span className="mt-0.5 text-xs text-muted tabular-nums">{n}.</span>
+        <span>
+          <span className={`block text-2xl font-semibold tabular-nums ${value > 0 ? "text-brand" : "text-muted"}`}>{value}</span>
+          <span className="block text-xs text-muted">{label}</span>
+        </span>
+      </Link>
+    </li>
   );
 }

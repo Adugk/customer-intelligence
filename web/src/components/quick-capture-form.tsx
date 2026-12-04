@@ -6,6 +6,7 @@ import { findDuplicates, quickCapture } from "@/lib/actions/customers";
 import { InterestChecks, ListChecks } from "@/components/list-fields";
 import type { ListItem } from "@/lib/list-utils";
 import { label, OPT } from "@/lib/options";
+import { MoreFields } from "@/components/ui";
 
 type Dup = { id: string; code: string; trading_name: string; reason: string };
 
@@ -104,8 +105,8 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
             </ul>
           </div>
         )}
+        {!individual && (
         <div className="grid gap-3 sm:grid-cols-2">
-          {!individual && (
           <label className="block">
             <span className="lbl">Customer type *</span>
             <select name="customer_type" required className="inp" defaultValue="">
@@ -122,26 +123,43 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
                 ))}
             </select>
           </label>
-          )}
+        </div>
+        )}
+        <MoreFields summary={individual ? "More about them (optional)" : "More about the business (optional)"}>
           <label className="block">
             <span className="lbl">How did we find them?</span>
             <select name="acquisition_source" className="inp" defaultValue="cold_visit">
               <Opt list={OPT.acquisitionSource} />
             </select>
           </label>
-        </div>
-        {!individual && (
-        <fieldset>
-          <legend className="lbl">Business sector — tick all that fit</legend>
-          <ListChecks name="sectors" list={sectors} />
-        </fieldset>
-        )}
-        <details>
-          <summary className="cursor-pointer text-sm text-brand">Product interests (optional)</summary>
-          <div className="mt-2">
+          {!individual && (
+          <fieldset>
+            <legend className="lbl">Business sector — tick all that fit</legend>
+            <ListChecks name="sectors" list={sectors} />
+          </fieldset>
+          )}
+          <fieldset>
+            <legend className="lbl">Product interests</legend>
             <InterestChecks categories={categories} />
-          </div>
-        </details>
+          </fieldset>
+          {!individual && (
+          <fieldset>
+            <legend className="lbl">Is this customer a good fit?</legend>
+            <div className="space-y-2 text-sm">
+              {[
+                ["rel_categories", "Sells products we can get for them"],
+                ["rel_recurring", "Buys those products again and again"],
+                ["rel_imported", "Products are imported or hard to find in Addis"],
+                ["rel_stock", "Has a good amount of stock or many customers"],
+              ].map(([n, t]) => (
+                <label key={n} className="flex items-start gap-2">
+                  <input type="checkbox" name={n} className="mt-0.5 h-5 w-5 accent-[var(--brand)]" /> {t}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          )}
+        </MoreFields>
       </section>
 
       <section className="card space-y-3 p-4">
@@ -164,34 +182,30 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
             </select>
           </label>
         </div>
-        <label className="block">
-          <span className="lbl">Directions</span>
-          <input name="directions" className="inp" placeholder="Building, floor, shop number, landmark" />
-        </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" onClick={captureGps} className="btn-ghost">
-            Use my location
-          </button>
-          {gpsMsg && <span className="text-sm text-muted">{gpsMsg}</span>}
-          <input type="hidden" name="gps_lat" value={gps?.lat ?? ""} />
-          <input type="hidden" name="gps_lng" value={gps?.lng ?? ""} />
-        </div>
+        <MoreFields summary="Directions and map location (optional)" open={!!gps}>
+          <label className="block">
+            <span className="lbl">Directions</span>
+            <input name="directions" className="inp" placeholder="Building, floor, shop number, landmark" />
+          </label>
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" onClick={captureGps} className="btn-ghost">
+              Use my location
+            </button>
+            {gpsMsg && <span className="text-sm text-muted">{gpsMsg}</span>}
+          </div>
+        </MoreFields>
+        <input type="hidden" name="gps_lat" value={gps?.lat ?? ""} />
+        <input type="hidden" name="gps_lng" value={gps?.lng ?? ""} />
       </section>
 
       <section className="card space-y-3 p-4">
         <h2 className="text-sm font-semibold">{individual ? "Contact details" : "Person you spoke to"}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {!individual && (
-            <>
           <label className="block">
             <span className="lbl">Name</span>
             <input name="contact_name" className="inp" placeholder="Name as known, e.g. Ato Dawit" />
           </label>
-          <label className="block">
-            <span className="lbl">Role / title</span>
-            <input name="job_title" className="inp" placeholder="e.g. Owner, Manager" />
-          </label>
-            </>
           )}
           <label className="block">
             <span className="lbl">Phone</span>
@@ -200,6 +214,15 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
               <input type="checkbox" name="whatsapp_same" defaultChecked id="wa" /> <label htmlFor="wa">Same number on WhatsApp</label>
             </span>
           </label>
+        </div>
+        <MoreFields summary="More contact details (optional)">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {!individual && (
+          <label className="block">
+            <span className="lbl">Role / title</span>
+            <input name="job_title" className="inp" placeholder="e.g. Owner, Manager" />
+          </label>
+          )}
           <label className="block">
             <span className="lbl">Telegram</span>
             <input name="telegram" className="inp" placeholder="@username or phone number" />
@@ -223,6 +246,7 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
             </select>
           </label>
         </div>
+        </MoreFields>
       </section>
 
       <section className="card space-y-3 p-4">
@@ -232,9 +256,10 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
           <textarea name="products" rows={3} className="inp" placeholder={"e.g. 25W USB-C chargers\nPhone cases for iPhone 15"} />
           <span className="hint">Each line is saved as a separate product. You can add details later.</span>
         </label>
+        <MoreFields summary="Category and what they said (optional)">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
-            <span className="lbl">Category (optional)</span>
+            <span className="lbl">Category</span>
             <select name="category_id" className="inp" defaultValue="">
               <option value="">— Select —</option>
               {categories.map((c) => (
@@ -250,14 +275,15 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
           </label>
         </div>
         <label className="block">
-          <span className="lbl">What did they say? (optional)</span>
+          <span className="lbl">What did they say?</span>
           <textarea name="note" rows={2} className="inp" placeholder="Their words, briefly" />
         </label>
+        </MoreFields>
       </section>
 
       <section className="card space-y-3 p-4">
         <h2 className="text-sm font-semibold">Next step</h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="lbl">Follow up on</span>
             <input type="date" name="follow_up_date" defaultValue={defaultFollowUp} className="inp" />
@@ -268,38 +294,24 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
               <Opt list={OPT.followUpAction} />
             </select>
           </label>
+        </div>
+        <MoreFields summary="How you talked today, and what the follow-up is for (optional)">
+        <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="lbl">Today you talked by</span>
             <select name="channel" className="inp" defaultValue="visit">
               <Opt list={OPT.interactionChannel} />
             </select>
           </label>
+          <label className="block">
+            <span className="lbl">Follow-up is for</span>
+            <input name="follow_up_purpose" className="inp" placeholder="e.g. Ask about monthly quantities" />
+          </label>
         </div>
-        <label className="block">
-          <span className="lbl">Follow-up is for</span>
-          <input name="follow_up_purpose" className="inp" placeholder="e.g. Ask about monthly quantities" />
-        </label>
+        </MoreFields>
       </section>
 
-      {!individual && (
-      <details className="card p-4">
-        <summary className="cursor-pointer text-sm font-semibold">Is this customer a good fit? (optional)</summary>
-        <div className="mt-3 space-y-2 text-sm">
-          {[
-            ["rel_categories", "Sells products we can get for them"],
-            ["rel_recurring", "Buys those products again and again"],
-            ["rel_imported", "Products are imported or hard to find in Addis"],
-            ["rel_stock", "Has a good amount of stock or many customers"],
-          ].map(([n, t]) => (
-            <label key={n} className="flex items-start gap-2">
-              <input type="checkbox" name={n} className="mt-0.5 h-5 w-5 accent-[var(--brand)]" /> {t}
-            </label>
-          ))}
-        </div>
-      </details>
-      )}
-
-      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0">
+      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
         <button className="btn-primary w-full sm:w-auto" disabled={pending}>
           {pending ? "Saving…" : "Save customer"}
         </button>

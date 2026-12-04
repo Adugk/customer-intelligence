@@ -48,7 +48,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
         subtitle={`${rows.length} ${rows.length === 1 ? "supplier" : "suppliers"}${filtered || search ? " found" : ""}`}
         actions={
           <Link href="/suppliers/new" className="btn-primary">
-            + Add supplier
+            + New supplier
           </Link>
         }
       />
@@ -91,7 +91,7 @@ export default async function SuppliersPage({ searchParams }: PageProps<"/suppli
       </form>
 
       {rows.length === 0 ? (
-        <Empty>{filtered || search ? "No suppliers found. Try fewer filters." : "No suppliers yet. Tap “Add supplier” to add the first one."}</Empty>
+        <Empty>{filtered || search ? "No suppliers found. Try fewer filters." : "No suppliers yet. Tap “New supplier” to add the first one."}</Empty>
       ) : (
         <ul className="space-y-2">
           {rows.map((s) => (

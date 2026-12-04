@@ -12,7 +12,7 @@ export default async function NewCustomerPage() {
   ]);
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Add customer" subtitle="Takes about two minutes. You only need the name, the customer type, and a phone number or location. Add the rest later." back={{ href: "/customers", label: "Customers" }} />
+      <PageHeader title="New customer" subtitle="Takes about two minutes. You only need the name, the customer type, and a phone number or location. Add the rest later." back={{ href: "/customers", label: "Customers" }} />
       <QuickCaptureForm categories={categories.map((c) => ({ id: c.id, name: c.name }))} defaultFollowUp={addDays(todayISO(), 3)} sectors={sectors} customerTypes={customerTypes} />
     </div>
   );

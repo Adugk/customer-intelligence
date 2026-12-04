@@ -220,7 +220,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
 
       {tab === "summary" && (
         <>
-          <Card title="Requests and orders" className="mb-4" action={<Link href={`/requests/new?customer=${id}`} className="text-sm text-brand">+ New request</Link>}>
+          <Card title="Requests and orders" className="mb-4">
             {work.length ? (
               <ul className="divide-y divide-line text-sm">
                 {work.map((w) => (
@@ -235,10 +235,12 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                 ))}
               </ul>
             ) : (
-              <p className="text-sm text-muted">No requests or orders yet.</p>
+              <p className="text-sm text-muted">No requests or orders yet. Use “New request” at the top when they ask for a product.</p>
             )}
           </Card>
-          <Card title="Buying arrangements" className="mb-4">
+          <Summary b={b} id={id} scored={scored} problems={problems} contacts={contacts} interactions={interactions} followUps={followUps} reqName={reqName} today={today} tags={tags} />
+          <div className="mt-4">
+          <Details summary={agreements.length ? `Buying arrangements and agreements (${agreements.length})` : "Buying arrangements and agreements"}>
             <div id="arrangements" className="scroll-mt-20 space-y-3">
               <form action={savePreferredMethods} className="space-y-2">
                 <input type="hidden" name="business_id" value={id} />
@@ -284,8 +286,8 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                 </Link>
               </div>
             </div>
-          </Card>
-          <Summary b={b} id={id} scored={scored} problems={problems} contacts={contacts} interactions={interactions} followUps={followUps} reqName={reqName} today={today} tags={tags} />
+          </Details>
+          </div>
         </>
       )}
 
@@ -695,7 +697,7 @@ function Summary(props: {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <Card title="Next step" className="md:col-span-2">
+      <Card title="Next step" className="border-brand/50 md:col-span-2">
         {followUps.length ? (
           <ul className="divide-y divide-line">
             {followUps.map((f) => (

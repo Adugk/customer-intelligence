@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { MoreFields } from "@/components/ui";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { createSupplier, findSupplierDuplicates } from "@/lib/actions/suppliers";
 import { ListChecks } from "@/components/list-fields";
@@ -80,14 +81,16 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
             <input name="city" className="inp" placeholder="e.g. Dubai — Deira" />
           </label>
         </div>
-        <fieldset>
-          <legend className="lbl">What they sell</legend>
-          <ListChecks name="categories" list={sectors} />
-        </fieldset>
-        <label className="block">
-          <span className="lbl">Brands they sell</span>
-          <input name="brands" className="inp" placeholder="e.g. Samsung, Anker, Baseus" />
-        </label>
+        <MoreFields summary="What they sell (optional)">
+          <fieldset>
+            <legend className="lbl">Product types</legend>
+            <ListChecks name="categories" list={sectors} />
+          </fieldset>
+          <label className="block">
+            <span className="lbl">Brands they sell</span>
+            <input name="brands" className="inp" placeholder="e.g. Samsung, Anker, Baseus" />
+          </label>
+        </MoreFields>
       </section>
 
       <section className="card space-y-3 p-4">
@@ -98,12 +101,25 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
             <input name="contact_name" className="inp" />
           </label>
           <label className="block">
-            <span className="lbl">Their position</span>
-            <input name="contact_position" className="inp" placeholder="e.g. Sales manager" />
-          </label>
-          <label className="block">
             <span className="lbl">Phone</span>
             <input ref={phoneRef} onChange={checkDups} name="phone" type="tel" inputMode="tel" className="inp" placeholder="+971 …" />
+          </label>
+          <label className="block">
+            <span className="lbl">Their prices are in</span>
+            <select name="currency" className="inp" defaultValue="AED">
+              {OPT.currency.map((c) => (
+                <option key={c} value={c}>
+                  {c === "other" ? "Other" : c}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <MoreFields summary="More contact details and notes (optional)">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="lbl">Their position</span>
+            <input name="contact_position" className="inp" placeholder="e.g. Sales manager" />
           </label>
           <label className="block">
             <span className="lbl">WhatsApp</span>
@@ -116,16 +132,6 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
           <label className="block">
             <span className="lbl">Website or online shop</span>
             <input name="website" className="inp" />
-          </label>
-          <label className="block">
-            <span className="lbl">Their prices are in</span>
-            <select name="currency" className="inp" defaultValue="AED">
-              {OPT.currency.map((c) => (
-                <option key={c} value={c}>
-                  {c === "other" ? "Other" : c}
-                </option>
-              ))}
-            </select>
           </label>
           <label className="block">
             <span className="lbl">Today you talked by</span>
@@ -142,6 +148,7 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
           <span className="lbl">Notes</span>
           <textarea name="notes" rows={2} className="inp" placeholder="Anything worth remembering" />
         </label>
+        </MoreFields>
       </section>
       <p className="text-sm text-muted">The supplier starts as “Not checked”. Mark them verified only after checking their licence and identity.</p>
       <button className="btn-primary w-full sm:w-auto" disabled={pending}>
