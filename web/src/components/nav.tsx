@@ -68,7 +68,7 @@ export function Sidebar({ logout }: { logout: () => Promise<void> }) {
     };
   }, []);
   return (
-    <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 nav:flex">
       <div className="mb-5 px-2 text-sm font-semibold">Customer Intelligence</div>
       <details ref={menu} className="relative mb-4">
         <summary className="btn-primary w-full cursor-pointer list-none">+ New</summary>
@@ -119,7 +119,7 @@ export function BottomNav() {
   const path = usePathname();
   const inMain = ["/", "/customers", "/requests"].some((h) => isActive(path, h));
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] nav:hidden">
       <div className="mx-auto grid max-w-xl grid-cols-5">
         {BOTTOM.map((l) => {
           const active = l.primary ? path === "/new" : l.href === "/more" ? path === "/more" || (!inMain && path !== "/new" && !NEW_ITEMS.some((n) => n.href === path)) : isActive(path, l.href);

@@ -26,6 +26,12 @@
   }
 }
 
+/* The width where the side menu replaces the bottom bar. Below 1024px so that
+   "Desktop site" on a phone (about 980px wide) gets the desktop layout. */
+@theme {
+  --breakpoint-nav: 56.25rem;
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

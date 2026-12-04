@@ -311,7 +311,7 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
         </MoreFields>
       </section>
 
-      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0">
+      <div className="sticky bottom-16 z-10 -mx-4 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur nav:static nav:mx-0 nav:border-0 nav:bg-transparent nav:p-0">
         <button className="btn-primary w-full sm:w-auto" disabled={pending}>
           {pending ? "Saving…" : "Save customer"}
         </button>
