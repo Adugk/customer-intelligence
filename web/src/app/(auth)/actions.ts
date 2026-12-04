@@ -27,7 +27,7 @@ export async function setupOwner(fd: FormData) {
   if (mode === "missing") redirect("/setup");
   if (mode === "required") {
     const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-    if (loginBlocked(`setup|${ip}`)) redirect("/setup?error=Too+many+attempts.+Try+again+in+15+minutes");
+    if (loginBlocked(`setup|${ip}`)) redirect("/setup?error=Too+many+attempts.+Try+again+in+15+minutes.");
     if (!codeMatches(str(fd, "setup_code", 200) ?? "", process.env.SETUP_CODE!)) {
       recordFailedLogin(`setup|${ip}`);
       redirect("/setup?error=Wrong+setup+code");
@@ -55,12 +55,12 @@ export async function login(fd: FormData) {
   const password = str(fd, "password", 200) ?? "";
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   const key = `${ip}|${email}`;
-  if (loginBlocked(key)) redirect("/login?error=Too+many+attempts.+Try+again+in+15+minutes");
+  if (loginBlocked(key)) redirect("/login?error=Too+many+attempts.+Try+again+in+15+minutes.");
   const u = await one("select id, password_hash, totp_enabled from app_user where email = $1", [email]);
   const ok = u ? await bcrypt.compare(password, u.password_hash) : false;
   if (!ok || !u) {
     recordFailedLogin(key);
-    redirect("/login?error=Wrong+email+or+password");
+    redirect("/login?error=Wrong+email+or+password.");
   }
   clearFailedLogins(key);
   if (u.totp_enabled) {

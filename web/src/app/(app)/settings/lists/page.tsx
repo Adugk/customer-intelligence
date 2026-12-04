@@ -87,7 +87,7 @@ export default async function ListsPage({ searchParams }: PageProps<"/settings/l
                       <form action={toggleListOption} className="mt-2">
                         <input type="hidden" name="list_key" value={key} />
                         <input type="hidden" name="code" value={o.code} />
-                        <button className="text-xs text-brand">{o.archived ? "Show again in forms" : "Hide from forms (records keep it)"}</button>
+                        <button className="text-xs text-brand">{o.archived ? "Show again in forms" : "Hide from forms (old records keep it)"}</button>
                       </form>
                     )}
                   </Details>

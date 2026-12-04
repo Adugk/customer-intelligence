@@ -28,7 +28,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
   );
   const today = todayISO();
   const filters = [
-    ["open", "Open"], ["needs_details", "Needs details"], ["finding_suppliers", "Finding suppliers"], ["quote_sent", "Price sent"], ["confirmed", "Ordered"], ["completed", "Completed"], ["all", "All"],
+    ["open", "Open"], ["needs_details", "Needs details"], ["finding_suppliers", "Finding suppliers"], ["quote_sent", "Quote sent"], ["confirmed", "Ordered"], ["completed", "Completed"], ["all", "All"],
   ];
   return (
     <>
@@ -41,7 +41,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
         ))}
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-1.5 text-sm">
-        <span className="text-muted">Purchase method:</span>
+        <span className="text-muted">Buying method:</span>
         {[["", "Any"], ...methodList.filter((m) => !m.archived).map((m) => [m.code, m.label]), ["none", "Not chosen"]].map(([k, l]) => (
           <Link key={k || "any"} href={`/requests?status=${status}${k ? `&method=${k}` : ""}`} className={`chip min-h-8 px-3 ${method === k ? "bg-brand text-brand-ink" : "bg-surface-2 text-muted"}`}>
             {l}
@@ -68,7 +68,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/request
                   <div className="flex flex-wrap gap-1.5 sm:justify-end">
                     <StatusChip status={r.status} />
                     {r.purchase_method && <Chip tone="brand">{methodLabels[r.purchase_method] ?? label(r.purchase_method)}</Chip>}
-                    {r.use_type === "unsure" && <Chip tone="warn">Use not confirmed</Chip>}
+                    {r.use_type === "unsure" && <Chip tone="warn">Personal or business? Not set</Chip>}
                     {r.needed_by && <Chip tone={late ? "danger" : "neutral"}>Needed by {fmtDate(r.needed_by)}</Chip>}
                     {r.supplier_quotes > 0 && <Chip>{r.supplier_quotes} supplier {r.supplier_quotes === 1 ? "quote" : "quotes"}</Chip>}
                   </div>

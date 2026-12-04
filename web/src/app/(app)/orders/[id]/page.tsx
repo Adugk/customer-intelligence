@@ -58,7 +58,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             <Link href={`/customers/${o.business_id}`} className="text-brand">
               {o.trading_name}
             </Link>{" "}
-            · from price <Link href={`/quotes/${o.customer_quote_id}`} className="text-brand">{o.quote_code}</Link> · confirmed {fmtDate(o.confirmed_at)} ({label(o.acceptance).toLowerCase()})
+            · from quote <Link href={`/quotes/${o.customer_quote_id}`} className="text-brand">{o.quote_code}</Link> · confirmed {fmtDate(o.confirmed_at)} ({label(o.acceptance).toLowerCase()})
           </>
         }
         back={{ href: "/orders", label: "Orders" }}
@@ -125,7 +125,7 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
               ))}
             </p>
           )}
-          {uniquePos.length === 0 && !done && <p className="mt-2 text-sm text-muted">Nothing bought yet. Create the supplier order from the sourcing case (open the request → Finding suppliers).</p>}
+          {uniquePos.length === 0 && !done && <p className="mt-2 text-sm text-muted">Nothing bought yet. Make the supplier order from the supplier search (open the request, then “Finding suppliers”).</p>}
         </Card>
 
         <Card title="Money">

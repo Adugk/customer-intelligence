@@ -20,7 +20,7 @@ export default async function SetupPage({ searchParams }: PageProps<"/setup">) {
           <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
           <form action={setupOwner} className="space-y-4">
             {mode === "required" && (
-              <Field label="Setup code" hint="The SETUP_CODE you added in the hosting settings.">
+              <Field label="Setup code" hint="The secret code saved in your hosting settings (named SETUP_CODE).">
                 <input className="inp" name="setup_code" type="password" autoComplete="off" required />
               </Field>
             )}

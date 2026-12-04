@@ -26,13 +26,13 @@ export function PaymentForm({ orderId, poId, currency, rate, kinds, direction }:
         <Field label="Currency">
           <Select name="currency" options={OPT.currency} defaultValue={currency} blank={false} />
         </Field>
-        <Field label="Rate to ETB *" hint="1 if the payment is in ETB">
+        <Field label="Exchange rate to ETB *" hint="How many ETB for 1 unit of this currency. Enter 1 if the payment is in ETB.">
           <NumberInput name="rate_to_etb" defaultValue={currency === "ETB" ? 1 : (rate ?? undefined)} />
         </Field>
         <Field label="How">
           <Select name="method" options={OPT.paymentMethod} />
         </Field>
-        <Field label="Receipt / reference">
+        <Field label="Receipt or transaction number" hint="e.g. bank or telebirr reference">
           <Text name="reference" />
         </Field>
         <Field label="Date">
@@ -69,8 +69,8 @@ export function PaymentList({ payments, returnTo, locked = false }: { payments: 
                 <input type="hidden" name="payment_id" value={p.id} />
                 <input type="hidden" name="return_to" value={returnTo} />
                 <input type="hidden" name="reason" value="Entered by mistake" />
-                <button className="text-xs text-red-700 dark:text-red-300" title="Mark as reversed (kept in history)">
-                  Reverse
+                <button className="text-xs text-red-700 dark:text-red-300" title="Undo a payment entered by mistake. It stays in the history, crossed out.">
+                  Undo
                 </button>
               </form>
             )}
@@ -97,7 +97,7 @@ export function ExpenseForm({ orderId, poId, currency, rate, orders }: { orderId
         <Field label="Currency">
           <Select name="currency" options={OPT.currency} defaultValue={currency} blank={false} />
         </Field>
-        <Field label="Rate to ETB *" hint="1 for ETB">
+        <Field label="Exchange rate to ETB *" hint="How many ETB for 1 unit of this currency. Enter 1 for ETB.">
           <NumberInput name="rate_to_etb" defaultValue={currency === "ETB" ? 1 : (rate ?? undefined)} />
         </Field>
         <Field label="Date">

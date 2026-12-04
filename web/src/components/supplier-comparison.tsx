@@ -39,10 +39,10 @@ export async function SupplierComparison({ productId, neededQty, unit, qtySource
                   <th className="py-2 pr-2 font-medium">Supplier</th>
                   <th className="py-2 pr-2 text-right font-medium">Price each</th>
                   <th className="py-2 pr-2 text-right font-medium">You would buy</th>
-                  <th className="py-2 pr-2 text-right font-medium">Total incl. local delivery</th>
+                  <th className="py-2 pr-2 text-right font-medium">Total with local delivery</th>
                   <th className="py-2 pr-2 font-medium">Stock</th>
-                  <th className="py-2 pr-2 text-right font-medium">Days</th>
-                  <th className="py-2 font-medium">Terms</th>
+                  <th className="py-2 pr-2 text-right font-medium">Delivery (days)</th>
+                  <th className="py-2 font-medium">Payment and returns</th>
                 </tr>
               </thead>
               <tbody>
@@ -72,7 +72,7 @@ export async function SupplierComparison({ productId, neededQty, unit, qtySource
                     </td>
                     <td className="py-2 pr-2 text-right font-medium tabular-nums">
                       {c.total != null ? `${fmtNum(c.total, 2)} ${c.tier!.currency}` : "—"}
-                      {c.delivery > 0 && <div className="text-xs font-normal text-muted">incl. {fmtNum(c.delivery, 2)} delivery</div>}
+                      {c.delivery > 0 && <div className="text-xs font-normal text-muted">including {fmtNum(c.delivery, 2)} delivery</div>}
                     </td>
                     <td className="py-2 pr-2">
                       <span className={c.stockOk === false ? "text-red-700 dark:text-red-300" : ""}>{label(o.stock_status)}</span>

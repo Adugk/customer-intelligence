@@ -202,7 +202,7 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
           </label>
           <label className="block">
             <span className="lbl">Telegram</span>
-            <input name="telegram" className="inp" placeholder="@handle or number" />
+            <input name="telegram" className="inp" placeholder="@username or phone number" />
           </label>
           {!individual && (
           <label className="block">

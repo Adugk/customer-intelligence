@@ -27,7 +27,7 @@ export default async function NewQuotePage({ searchParams }: PageProps<"/quotes/
   const [rate, methods] = await Promise.all([chosen ? rateBetween(chosen.currency, "ETB") : Promise.resolve(null), getList("purchase_method")]);
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Prepare the customer's price" subtitle={`${r.trading_name} · ${fmtNum(r.quantity)} × ${r.description}`} back={{ href: `/requests/${rid}`, label: "Back to request" }} />
+      <PageHeader title="Prepare a quote for the customer" subtitle={`${r.trading_name} · ${fmtNum(r.quantity)} × ${r.description}`} back={{ href: `/requests/${rid}`, label: "Back to request" }} />
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       {chosen ? (
         <p className="mb-4 rounded-lg bg-surface-2 p-3 text-sm">
@@ -35,7 +35,7 @@ export default async function NewQuotePage({ searchParams }: PageProps<"/quotes/
           {rate ? <> ≈ {fmtNum(Number(chosen.unit_price) * rate, 2)} ETB at your latest rate.</> : <> · <Link href="/money" className="text-brand">add a {chosen.currency} → ETB rate</Link> to see it in ETB.</>}
         </p>
       ) : (
-        <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">No supplier chosen yet. You can still prepare a price, but your cost will be a guess.</p>
+        <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">No supplier chosen yet. You can still prepare a quote, but your cost will only be a guess.</p>
       )}
       <form action={createCustomerQuote} className="space-y-4">
         <input type="hidden" name="request_id" value={rid} />

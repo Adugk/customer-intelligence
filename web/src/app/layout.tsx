@@ -9,7 +9,7 @@ const geistSans = Geist({
 
 export const metadata: Metadata = {
   title: "Customer Intelligence",
-  description: "Customer purchasing intelligence for demand-first sourcing",
+  description: "Customers, suppliers and orders in one place",
 };
 
 export const viewport: Viewport = {

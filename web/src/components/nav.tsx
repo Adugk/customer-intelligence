@@ -9,6 +9,7 @@ const MAIN = [
   { href: "/prospects", label: "Prospects" },
   { href: "/requests", label: "Requests" },
   { href: "/orders", label: "Orders" },
+  { href: "/agreements", label: "Agreements" },
   { href: "/suppliers", label: "Suppliers" },
   { href: "/follow-ups", label: "Follow-ups" },
   { href: "/demand", label: "Demand" },

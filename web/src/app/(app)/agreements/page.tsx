@@ -8,7 +8,7 @@ import { label } from "@/lib/options";
 
 export const dynamic = "force-dynamic";
 
-const VIEWS = { current: "In force", exclusive: "Exclusivity", supply: "Recurring supply", ended: "Ended" } as const;
+const VIEWS = { current: "Active now", exclusive: "Exclusive", supply: "Recurring supply", ended: "Ended" } as const;
 type View = keyof typeof VIEWS;
 
 export default async function AgreementsPage({ searchParams }: PageProps<"/agreements">) {
@@ -38,12 +38,12 @@ export default async function AgreementsPage({ searchParams }: PageProps<"/agree
     <>
       <PageHeader
         title="Agreements"
-        subtitle="Exclusive products promised to one customer, and regular supply set up once and repeated. Start one from a customer's page or a request."
+        subtitle="Products we promised to sell only to one customer, and recurring supply that is set up once and repeated. Start one from a customer's page or from a request."
       />
 
       {due.length > 0 && (
         <div className="card mb-4 p-3">
-          <h2 className="mb-2 font-semibold">Regular supply to start now</h2>
+          <h2 className="mb-2 font-semibold">Recurring supply: time to order</h2>
           <ul className="divide-y divide-line text-sm">
             {due.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -56,7 +56,7 @@ export default async function AgreementsPage({ searchParams }: PageProps<"/agree
                 </span>
                 <form action={makeSupplyRequest}>
                   <input type="hidden" name="id" value={d.id} />
-                  <button className="btn-primary px-3 py-1 text-sm">Make this round&apos;s request</button>
+                  <button className="btn-primary px-3 py-1 text-sm">Make the request</button>
                 </form>
               </li>
             ))}

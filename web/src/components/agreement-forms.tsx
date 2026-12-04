@@ -25,7 +25,7 @@ export function ExclusivityForm({ a, businessId, products, requestId, prefill }:
       <input type="hidden" name="business_id" value={businessId} />
       {requestId && <input type="hidden" name="request_id" value={requestId} />}
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Product or specification agreed *" className="sm:col-span-2">
+        <Field label="Product agreed *" className="sm:col-span-2">
           <Text name="title" defaultValue={v.title} required placeholder="e.g. 50ml oud perfume, black bottle, their own label" />
         </Field>
         <Field label="Linked product" hint="Linking it lets the app warn you if another customer asks for the same product.">
@@ -36,7 +36,7 @@ export function ExclusivityForm({ a, businessId, products, requestId, prefill }:
             <Select name="status" options={OPT.exclusivityStatus} defaultValue="proposed" blank={false} />
           </Field>
         )}
-        <Field label="Exact specification" className="sm:col-span-2">
+        <Field label="Exact details" className="sm:col-span-2">
           <Area name="specification" defaultValue={v.specification} rows={2} placeholder="Size, colour, model, packaging, label…" />
         </Field>
       </div>
@@ -137,7 +137,7 @@ export function SupplyForm({ a, businessId, products, needs, requestId, prefill 
           <Field label="Next delivery needed by">
             <DateInput name="next_due" defaultValue={v.next_due} />
           </Field>
-          <Field label="Start the request this many days before" className="col-span-1 sm:col-span-2">
+          <Field label="Start looking for suppliers this many days before" className="col-span-1 sm:col-span-2">
             <NumberInput name="lead_days" defaultValue={v.lead_days ?? 14} step="1" />
           </Field>
           <Field label="For">
@@ -162,7 +162,7 @@ export function SupplyForm({ a, businessId, products, needs, requestId, prefill 
             <DateInput name="price_fixed_until" defaultValue={v.price_fixed_until} />
           </Field>
         </div>
-        <p className="text-xs text-muted">Fill the fixed price only if you agreed one. Otherwise each round gets its own price.</p>
+        <p className="text-xs text-muted">Only fill this in if you agreed a fixed price. Otherwise each delivery gets its own quote.</p>
       </fieldset>
 
       <Details summary="More: delivery place, dates, notes" open={!!(a?.delivery_place || a?.start_date || a?.end_date || a?.notes)}>

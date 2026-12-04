@@ -31,12 +31,12 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title={`Price ${qt.code}`}
+        title={`Quote ${qt.code}`}
         subtitle={<>{qt.trading_name} · version {qt.revision_no}{older && <> · replaces <Link href={`/quotes/${older.id}`} className="text-brand">{older.code}</Link></>}</>}
         back={qt.sourcing_request_id ? { href: `/requests/${qt.sourcing_request_id}`, label: "Back to request" } : undefined}
         actions={
           <Link href={`/quotes/${id}/print`} className="btn-ghost" target="_blank">
-            Printable version
+            Printable quote
           </Link>
         }
       />
@@ -137,7 +137,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
                     {a === "written" ? "In writing (message, email or signed)" : a === "deposit" ? "They paid a deposit" : "They paid in full"}
                   </label>
                 ))}
-                <p className="text-xs text-muted">A verbal yes is not an order. Wait for writing or a payment.</p>
+                <p className="text-xs text-muted">A spoken yes is not an order. Wait for a written yes or a payment.</p>
               </fieldset>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Field label={`Amount paid (${cur})`}>
@@ -146,7 +146,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
                 <Field label="Paid by">
                   <Select name="pay_method" options={OPT.paymentMethod} />
                 </Field>
-                <Field label="Receipt / reference">
+                <Field label="Receipt or transaction number" hint="e.g. bank or telebirr reference">
                   <Text name="pay_reference" />
                 </Field>
                 <Field label="Date paid">
@@ -165,7 +165,7 @@ export default async function QuotePage({ params, searchParams }: PageProps<"/qu
               <button className="btn-ghost">Make a new version</button>
             </form>
             {qt.status === "sent" && (
-              <Details summary="Customer said no / price expired">
+              <Details summary="Customer said no, or the quote expired">
                 <form action={decideQuote} className="space-y-3">
                   <input type="hidden" name="quote_id" value={id} />
                   <div className="flex gap-4 text-sm">

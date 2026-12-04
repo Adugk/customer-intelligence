@@ -24,7 +24,7 @@ export async function saveExclusivity(fd: FormData) {
   if (!bid) redirect("/agreements");
   const formPath = id ? `/agreements/exclusive/${id}` : `/agreements/new?kind=exclusive&customer=${bid}${uuid(fd, "request_id") ? `&request=${uuid(fd, "request_id")}` : ""}`;
   const title = str(fd, "title", 200);
-  if (!title) go(formPath, "Please describe the agreed product or specification.");
+  if (!title) go(formPath, "Please describe the product that was agreed.");
   const start = date(fd, "start_date");
   const end = date(fd, "end_date");
   if (start && end && end < start) go(formPath, "The end date is before the start date.");
@@ -141,7 +141,7 @@ export async function makeSupplyRequest(fd: FormData) {
   if (!id) redirect("/agreements");
   const a = await one("select * from supply_agreement where id = $1", [id]);
   if (!a) redirect("/agreements");
-  if (a.status !== "active") go(`/agreements/supply/${id}`, "This agreement is not active.");
+  if (a.status !== "active") go(`/agreements/supply/${id}`, "This agreement is not active. Make it active first.");
   const today = todayISO();
   const due = a.next_due ? String(a.next_due) : today;
   const neededBy = due < today ? today : due;
@@ -162,7 +162,7 @@ export async function makeSupplyRequest(fd: FormData) {
           a.delivery_place, a.id, fixedNote ? a.fixed_price : null, fixedNote ? a.price_currency : null, fixedNote, status],
       )
     )[0];
-    await run("insert into request_status_history (request_id, status, note) values ($1,$2,$3)", [r.id, status, `Made from supply agreement ${a.code}`]);
+    await run("insert into request_status_history (request_id, status, note) values ($1,$2,$3)", [r.id, status, `Made from recurring supply agreement ${a.code}`]);
     await run("update supply_agreement set next_due = $2, updated_at = now() where id = $1", [id, nextDueAfter(due, Number(a.interval_value), a.interval_unit)]);
     return r.id as string;
   });

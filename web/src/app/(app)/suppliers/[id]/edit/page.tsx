@@ -27,7 +27,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
             <Field label="Name *">
               <Text name="display_name" defaultValue={s.display_name} required />
             </Field>
-            <Field label="Registered name">
+            <Field label="Registered name" hint="The name on their trade licence, if different.">
               <Text name="legal_name" defaultValue={s.legal_name} />
             </Field>
             <Field label="Type *">
@@ -57,7 +57,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
             <Field label="Trade licence number">
               <Text name="licence_number" defaultValue={s.licence_number} />
             </Field>
-            <Field label="Tax (TRN / VAT) number">
+            <Field label="Tax number (TRN or VAT)">
               <Text name="tax_number" defaultValue={s.tax_number} />
             </Field>
           </div>
@@ -101,7 +101,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
             <Field label="Deposit">
               <Text name="deposit_terms" defaultValue={s.deposit_terms} />
             </Field>
-            <Field label="Credit (if any)">
+            <Field label="Credit they give (if any)" hint="e.g. 30 days to pay after delivery">
               <Text name="credit_terms" defaultValue={s.credit_terms} />
             </Field>
             <Field label={`Minimum order value (${s.currency})`}>

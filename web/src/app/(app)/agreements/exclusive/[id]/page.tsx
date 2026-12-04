@@ -56,7 +56,7 @@ export default async function ExclusivityPage({ params, searchParams }: PageProp
         title={a.title}
         subtitle={
           <>
-            Exclusivity {a.code} for{" "}
+            Exclusive agreement {a.code} for{" "}
             <Link href={`/customers/${a.business_id}`} className="text-brand">
               {a.trading_name}
             </Link>
@@ -67,7 +67,7 @@ export default async function ExclusivityPage({ params, searchParams }: PageProp
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       <div className="mb-4 flex flex-wrap gap-1.5">
         <StatusChip status={a.status} />
-        {a.status === "active" && !inDates && <Chip tone="warn">Outside its dates — not enforced</Chip>}
+        {a.status === "active" && !inDates && <Chip tone="warn">Outside its dates, so not in effect</Chip>}
       </div>
 
       <div className="space-y-4">
@@ -75,7 +75,7 @@ export default async function ExclusivityPage({ params, searchParams }: PageProp
           <KV
             items={[
               ["Product", a.product_name ?? <span className="text-muted">Not linked to the product list</span>],
-              ["Specification", a.specification],
+              ["Exact details", a.specification],
               ["Customer commits to", commitment ? `${commitment}${a.min_period ? ` ${label(a.min_period).toLowerCase()}` : ""}` : <span className="text-muted">Not recorded</span>],
               ["Dates", a.start_date || a.end_date ? `${a.start_date ? fmtDate(a.start_date) : "…"} to ${a.end_date ? fmtDate(a.end_date) : "no end date"}` : "No dates set"],
               ["Only sold to", `${label(a.restriction)}${a.restriction_note ? ` — ${a.restriction_note}` : ""}`],
@@ -87,7 +87,7 @@ export default async function ExclusivityPage({ params, searchParams }: PageProp
 
         {others.length > 0 && a.status === "active" && (
           <Card title="Other customers asking for this product">
-            <p className="mb-2 text-sm text-muted">Check the agreement before sourcing these.</p>
+            <p className="mb-2 text-sm text-muted">Check this agreement before buying for them.</p>
             <ul className="divide-y divide-line text-sm">
               {others.map((r) => (
                 <li key={r.id} className="py-2">
@@ -103,7 +103,7 @@ export default async function ExclusivityPage({ params, searchParams }: PageProp
 
         <Card title="Requests and orders under this agreement">
           {requests.length + orders.length === 0 ? (
-            <p className="text-sm text-muted">None yet. When you make a request with “Exclusive” as the purchase method, link it to this agreement.</p>
+            <p className="text-sm text-muted">None yet. When you make a request with “Exclusive” as the buying method, link it to this agreement.</p>
           ) : (
             <ul className="divide-y divide-line text-sm">
               {requests.map((r) => (

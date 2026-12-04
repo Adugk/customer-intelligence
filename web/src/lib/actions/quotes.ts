@@ -68,14 +68,14 @@ export async function createCustomerQuote(fd: FormData) {
   const r = await one("select * from sourcing_request where id = $1", [rid]);
   if (!r) redirect("/requests");
   const back: (m: string) => never = (m: string) => redirect(`/quotes/new?request=${rid}&error=${encodeURIComponent(m)}`);
-  if (r.use_type === "unsure") back("First record whether this is for personal use or business (on the request).");
+  if (r.use_type === "unsure") back("First record on the request whether this is for personal or business use.");
   const f = quoteFields(fd);
   const qty = num(fd, "qty", { min: 0 });
   const price = num(fd, "unit_price", { min: 0 });
   const estCost = num(fd, "est_unit_cost", { min: 0 });
   if (!qty || qty <= 0) back("Please enter the quantity.");
   if (!price || price <= 0) back("Please enter the price per unit for the customer.");
-  if (!f.valid_until) back("Please give a date until which this price is valid.");
+  if (!f.valid_until) back("Please give the date this price is valid until.");
   if (f.valid_until < todayISO()) back("The “valid until” date is already past.");
   if (estCost != null && f.cost_currency && f.cost_currency !== f.currency && !f.cost_rate_to_quote) back(`Please enter the exchange rate from ${f.cost_currency} to ${f.currency}.`);
   const method = await methodOf(fd, r.purchase_method ?? null);
@@ -138,7 +138,7 @@ export async function sendQuote(fd: FormData) {
   if (qt.valid_until && String(qt.valid_until) < todayISO()) goQuote(id, "The “valid until” date has passed. Change it first.");
   await tx(async (run) => {
     await run("update customer_quote set status = 'sent', sent_at = now(), updated_at = now() where id = $1", [id]);
-    if (qt.sourcing_request_id) await setRequestStatus(run, qt.sourcing_request_id, "quote_sent", `Price ${qt.code} sent`);
+    if (qt.sourcing_request_id) await setRequestStatus(run, qt.sourcing_request_id, "quote_sent", `Quote ${qt.code} sent`);
   });
   goQuote(id);
 }
@@ -149,7 +149,7 @@ export async function reviseQuote(fd: FormData) {
   const id = uuid(fd, "quote_id");
   if (!id) redirect("/requests");
   const qt = await one("select * from customer_quote where id = $1", [id]);
-  if (!qt || ["accepted", "replaced"].includes(qt.status)) goQuote(id, "An accepted or already-replaced quote can't be revised.");
+  if (!qt || ["accepted", "replaced"].includes(qt.status)) goQuote(id, "An accepted quote, or one already replaced, can't be changed.");
   const newId = await tx(async (run) => {
     const n = (
       await run(
@@ -180,7 +180,7 @@ export async function decideQuote(fd: FormData) {
   const qt = await one("select * from customer_quote where id = $1", [id]);
   if (qt?.status !== "sent") goQuote(id, "Only a sent quote can be marked rejected or expired.");
   const note = str(fd, "note", 500);
-  if (to === "rejected" && !note) goQuote(id, "Please write why the customer said no — it helps you learn.");
+  if (to === "rejected" && !note) goQuote(id, "Please write why the customer said no. It helps you learn.");
   await q("update customer_quote set status = $2, decided_at = now(), decision_note = $3, updated_at = now() where id = $1", [id, to, note]);
   goQuote(id);
 }

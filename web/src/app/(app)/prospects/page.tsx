@@ -67,7 +67,7 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/prospe
     <>
       <PageHeader
         title="Prospects"
-        subtitle="Businesses and people you want to win as customers. They stay here until you know what they need; then they appear as qualified customers."
+        subtitle="Businesses and people you want to win as customers. They stay here until you know what they need. Then they move to your main customer list."
         actions={
           <Link href="/customers" className="btn-ghost">
             All customers

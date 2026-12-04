@@ -7,9 +7,9 @@ import { slugify, type ListItem } from "./list-utils";
 export * from "./list-utils";
 
 export const LIST_KEYS = {
-  customer_type: { title: "Customer types", help: "How you group customers by the kind of buying arrangement they need." },
+  customer_type: { title: "Customer types", help: "Groups customers by how they buy, e.g. a person buying for themselves or a shop buying to resell." },
   sector: { title: "Business sectors", help: "What kind of goods a customer or supplier deals in. A customer can have several." },
-  purchase_method: { title: "Purchase methods", help: "How a particular request, price or order is bought. Chosen per deal — a customer can use different methods for different products." },
+  purchase_method: { title: "Buying methods", help: "How we buy for one request, quote or order. Chosen each time — the same customer can use different methods for different products." },
 } as const;
 export type ListKey = keyof typeof LIST_KEYS;
 

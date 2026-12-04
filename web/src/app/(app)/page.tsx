@@ -87,7 +87,7 @@ export default async function Dashboard() {
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Requests needing details" value={wip.need_details} href="/requests?status=needs_details" />
         <Stat label="Finding suppliers" value={wip.finding} href="/requests?status=finding_suppliers" />
-        <Stat label="Prices waiting for answer" value={wip.quotes_waiting} href="/requests?status=quote_sent" />
+        <Stat label="Quotes waiting for an answer" value={wip.quotes_waiting} href="/requests?status=quote_sent" />
         <Stat label="Orders to buy" value={wip.to_buy} href="/orders" />
         <Stat label="Goods to receive" value={wip.to_receive} href="/orders?view=supplier" />
         <Stat label="Ready to deliver" value={wip.to_deliver} href="/orders" />
@@ -115,7 +115,7 @@ export default async function Dashboard() {
         </Card>
 
         {supply.length > 0 && (
-          <Card title="Regular supply to start" action={<Link href="/agreements" className="text-sm text-brand">Agreements</Link>}>
+          <Card title="Recurring supply: time to order" action={<Link href="/agreements" className="text-sm text-brand">Agreements</Link>}>
             <ul className="divide-y divide-line">
               {supply.map((a) => (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">

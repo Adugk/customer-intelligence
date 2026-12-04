@@ -77,13 +77,13 @@ function ProductForm({ categories, p }: { categories: Row[]; p?: Row }) {
         <Field label="Brand">
           <Text name="brand" defaultValue={p?.brand} placeholder="or Generic/Unbranded" />
         </Field>
-        <Field label="Model / SKU">
+        <Field label="Model or item code">
           <Text name="model_sku" defaultValue={p?.model_sku} />
         </Field>
         <Field label="Barcode (optional)" hint="The number under the barcode: 8, 12, 13 or 14 digits.">
           <Text name="barcode_gtin" defaultValue={p?.barcode_gtin} inputMode="numeric" />
         </Field>
-        <Field label="Counted in">
+        <Field label="Unit (how it is counted)">
           <Select name="standard_unit" options={OPT.unit} defaultValue={p?.standard_unit ?? "piece"} blank={false} />
         </Field>
         <Field label="Pieces per pack">

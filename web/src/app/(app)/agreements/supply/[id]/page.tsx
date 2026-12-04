@@ -39,7 +39,7 @@ export default async function SupplyPage({ params, searchParams }: PageProps<"/a
         title={a.description}
         subtitle={
           <>
-            Regular supply {a.code} for{" "}
+            Recurring supply {a.code} for{" "}
             <Link href={`/customers/${a.business_id}`} className="text-brand">
               {a.trading_name}
             </Link>{" "}
@@ -52,25 +52,25 @@ export default async function SupplyPage({ params, searchParams }: PageProps<"/a
       <div className="mb-4 flex flex-wrap gap-1.5">
         <StatusChip status={a.status} />
         {priceExpired && <Chip tone="warn">Fixed price ended {fmtDate(a.price_fixed_until)}</Chip>}
-        {pastEnd && <Chip tone="warn">Agreement has ended its term</Chip>}
+        {pastEnd && <Chip tone="warn">Past its end date</Chip>}
       </div>
 
       <div className="space-y-4">
         {a.status === "active" && !pastEnd && (
-          <Card title="Next round">
+          <Card title="Next delivery">
             {next ? (
               <p className="mb-3 text-sm">
                 Next delivery needed by <strong>{fmtDate(next)}</strong>
-                {startBy && (startBy <= today ? <> — <span className="text-amber-700 dark:text-amber-300">time to start sourcing</span></> : <> — start sourcing around {fmtDate(startBy)}</>)}.
+                {startBy && (startBy <= today ? <> — <span className="text-amber-700 dark:text-amber-300">time to start looking for suppliers</span></> : <> — start looking for suppliers around {fmtDate(startBy)}</>)}.
               </p>
             ) : (
               <p className="mb-3 text-sm text-muted">No next date set. Making a request now will use today.</p>
             )}
             <form action={makeSupplyRequest}>
               <input type="hidden" name="id" value={id} />
-              <button className="btn-primary">Make this round&apos;s request</button>
+              <button className="btn-primary">Make the request for this delivery</button>
             </form>
-            <p className="mt-2 text-xs text-muted">Creates a request with these details and moves the next date on by one interval.</p>
+            <p className="mt-2 text-xs text-muted">This creates a request with these details and moves the next delivery date forward.</p>
           </Card>
         )}
 
@@ -81,17 +81,17 @@ export default async function SupplyPage({ params, searchParams }: PageProps<"/a
               ["For", label(a.use_type)],
               ["Their product need", a.requirement_id ? <Link href={`/requirements/${a.requirement_id}`} className="text-brand">{a.need_name}</Link> : null],
               ["Product", a.product_name],
-              ["Specification", a.specification],
+              ["Exact details", a.specification],
               ["Price", priceFixed ? `${fmtNum(a.fixed_price, 2)} ${a.price_currency ?? ""} each, fixed until ${fmtDate(a.price_fixed_until)}` : "New price each time"],
               ["Delivery place", a.delivery_place],
-              ["Start sourcing", `${a.lead_days} days before each delivery`],
+              ["Start looking for suppliers", `${a.lead_days} days before each delivery`],
               ["Agreement dates", a.start_date || a.end_date ? `${a.start_date ? fmtDate(a.start_date) : "…"} to ${a.end_date ? fmtDate(a.end_date) : "no end date"}` : null],
               ["Notes", a.notes ? <span className="whitespace-pre-line">{a.notes}</span> : null],
             ]}
           />
         </Card>
 
-        <Card title="Rounds so far">
+        <Card title="Requests so far">
           {requests.length === 0 ? (
             <p className="text-sm text-muted">No requests yet.</p>
           ) : (

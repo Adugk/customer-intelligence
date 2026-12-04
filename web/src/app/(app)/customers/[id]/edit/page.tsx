@@ -48,7 +48,7 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
                 <Field label="Kind of business (optional)">
                   <Select name="business_type" options={OPT.businessType} defaultValue={b.business_type} />
                 </Field>
-                <Field label="Registered name">
+                <Field label="Registered name" hint="The name on their trade licence, if different.">
                   <Text name="legal_name" defaultValue={b.legal_name} />
                 </Field>
               </>
@@ -79,7 +79,7 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
           <div className="grid gap-3 sm:grid-cols-2">
             {!isPerson && (
               <>
-            <Field label="Price level">
+            <Field label="Price level" hint="Their prices compared with similar shops.">
               <Select name="price_positioning" options={OPT.pricePositioning} defaultValue={b.price_positioning} />
             </Field>
             <Field label="Number of staff (what you saw)">
@@ -104,7 +104,7 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
               </select>
             </Field>
             {!isPerson && (
-            <Field label="Business TIN" hint="Only needed for invoices. Never store personal ID numbers.">
+            <Field label="Business tax number (TIN)" hint="Only needed for invoices. Never record personal ID numbers.">
               <Text name="tin" defaultValue={b.tin} inputMode="numeric" />
             </Field>
             )}
@@ -114,7 +114,7 @@ export default async function EditCustomerPage({ params, searchParams }: PagePro
             <Field label="Who they sell to">
               <Checks name="customer_segment" options={OPT.customerSegment} values={b.customer_segment} />
             </Field>
-            <Field label="Sales channels">
+            <Field label="Where they sell">
               <Checks name="sales_channels" options={OPT.salesChannels} values={b.sales_channels} />
             </Field>
           </div>

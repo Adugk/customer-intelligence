@@ -156,7 +156,7 @@ export function ConditionForm({ businessId, c, requirements = [], fixedRequireme
           <Select name="our_position" options={OPT.ourPosition} defaultValue={c?.our_position} />
         </Field>
       </div>
-      <Field label="Exclusive deal details (only if asked)" hint="Which product, which area and for how long.">
+      <Field label="Exclusive agreement details (only if they asked)" hint="Which product, which area and for how long.">
         <Text name="exclusivity_scope" defaultValue={c?.exclusivity_scope} />
       </Field>
       <BasisFields basis={c?.basis} verifiedAt={c?.verified_at} />
@@ -192,7 +192,7 @@ export function ContactForm({ businessId, c, branches = [] }: { businessId: stri
         <Field label="Email">
           <Text name="email" type="email" inputMode="email" defaultValue={c?.email} />
         </Field>
-        <Field label="Preferred channel">
+        <Field label="Best way to reach them">
           <Select name="preferred_channel" options={OPT.channel} defaultValue={c?.preferred_channel} />
         </Field>
         <Field label="Best time to contact">

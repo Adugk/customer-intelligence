@@ -102,7 +102,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/custom
             <Sel name="ctype" value={ctype} options={codesOf(typeList)} labels={typeLabels} placeholder="Any customer type" />
             <Sel name="sector" value={sector} options={codesOf(sectorList)} labels={sectorLabels} placeholder="Any sector" />
             <Sel name="interest" value={interest} options={categories.map((c) => c.id as string)} labels={Object.fromEntries(categories.map((c) => [c.id, c.name]))} placeholder="Any product interest" />
-            <Sel name="method" value={method} options={codesOf(methodList)} labels={labelsOf(methodList)} placeholder="Any preferred way of buying" />
+            <Sel name="method" value={method} options={codesOf(methodList)} labels={labelsOf(methodList)} placeholder="Any preferred buying method" />
             <Sel name="type" value={type} options={OPT.businessType} placeholder="Any kind of business" />
             <Sel name="stage" value={stage} options={OPT.relationshipStage} placeholder="Any stage" />
             <Sel name="sourcing" value={sourcing} options={OPT.sourcingStatus} placeholder="Happy with suppliers? (any)" />

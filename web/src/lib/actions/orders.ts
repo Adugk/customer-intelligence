@@ -25,12 +25,12 @@ export async function createOrder(fd: FormData) {
   const qt = await one("select * from customer_quote where id = $1", [qid]);
   if (!qt) redirect("/orders");
   if (!["sent", "accepted"].includes(qt.status)) back("Only a quote that was sent to the customer can become an order.");
-  if (qt.valid_until && String(qt.valid_until) < todayISO()) back("This price has expired. Make a new version and send it again.");
+  if (qt.valid_until && String(qt.valid_until) < todayISO()) back("This quote has expired. Make a new version and send it again.");
   if (await one("select 1 from customer_order where customer_quote_id = $1", [qid])) back("An order already exists for this quote.");
   const lines = await q("select l.*, r.use_type from customer_quote_line l left join sourcing_request r on r.id = l.request_id where l.quote_id = $1", [qid]);
-  if (lines.some((l) => l.use_type === "unsure")) back("The use (personal or business) is not confirmed on the request. Record it before confirming the order.");
+  if (lines.some((l) => l.use_type === "unsure")) back("The request doesn't say yet if this is for personal or business use. Record that on the request first.");
   const acceptance = choice(fd, "acceptance", OPT.acceptance);
-  if (!acceptance) back("Please choose how the customer confirmed: in writing, with a deposit, or by paying in full. A verbal yes is not an order.");
+  if (!acceptance) back("Please choose how the customer confirmed: in writing, with a deposit, or by paying in full. A spoken yes is not an order.");
   const payAmount = num(fd, "pay_amount", { min: 0 });
   if ((acceptance === "deposit" || acceptance === "full_payment") && (!payAmount || payAmount <= 0)) back("Please enter the amount the customer paid.");
   const rate = qt.currency === "ETB" ? 1 : ((await latestRate(qt.currency))?.rate ?? null);
@@ -126,7 +126,7 @@ export async function createPurchaseOrder(fd: FormData) {
   if (!cid) redirect("/orders");
   const back: (m: string) => never = (m: string) => go(`/purchase-orders/new?case=${cid}`, m);
   const c = await one("select * from sourcing_case where id = $1", [cid]);
-  if (!c?.chosen_quote_id) back("Choose a supplier quote in the sourcing case first.");
+  if (!c?.chosen_quote_id) back("First choose a supplier quote in the supplier search.");
   const sq = await one("select * from supplier_quote where id = $1", [c.chosen_quote_id]);
   const qlines = await q("select * from supplier_quote_line where quote_id = $1 order by description", [sq!.id]);
   const orderLines = await q(
@@ -152,13 +152,13 @@ export async function createPurchaseOrder(fd: FormData) {
       allocs.push({ olId: ol.id, qty: a });
     }
     const total = allocs.reduce((s, x) => s + x.qty, 0);
-    if (total > qty + 1e-9) back(`You allocated ${total} units but are only buying ${qty}. Allocate no more than you buy.`);
+    if (total > qty + 1e-9) back(`You gave customers ${total} units but are only buying ${qty}. Give out no more than you buy.`);
     plan.push({ ql, qty, price, allocs });
   }
   if (!plan.length) back("Please enter how many units to buy.");
   const totalAllocated = plan.reduce((s, p) => s + p.allocs.reduce((t, x) => t + x.qty, 0), 0);
   const stockReason = str(fd, "stock_reason", 300);
-  if (totalAllocated === 0 && !stockReason) back("No customer order is allocated. A supplier order needs a confirmed customer order — or write why you are buying for stock.");
+  if (totalAllocated === 0 && !stockReason) back("No customer order gets any units. A supplier order needs a confirmed customer order — or write why you are buying for stock.");
   const poId = await tx(async (run) => {
     const po = (
       await run(
@@ -224,12 +224,12 @@ export async function saveAllocation(fd: FormData) {
   ]);
   // Never allocate more than was bought — or, once goods are received, more than arrived in good condition.
   const limit = rec!.receipts > 0 ? Number(rec!.good) : Number(pl.qty);
-  if (Number(others!.n) + qty > limit + 1e-9) go(path, `Only ${limit - Number(others!.n)} units are left to allocate on this line (${rec!.receipts > 0 ? "good units received" : "units ordered"}: ${limit}).`);
-  if (Number(olOthers!.n) + qty > Number(ol.qty) + 1e-9) go(path, `The customer ordered ${ol.qty}; ${olOthers!.n} are already allocated from other supplier orders.`);
+  if (Number(others!.n) + qty > limit + 1e-9) go(path, `Only ${limit - Number(others!.n)} units are left to give out on this line (${rec!.receipts > 0 ? "good units received" : "units ordered"}: ${limit}).`);
+  if (Number(olOthers!.n) + qty > Number(ol.qty) + 1e-9) go(path, `The customer ordered ${ol.qty}; ${olOthers!.n} are already set aside on other supplier orders.`);
   await tx(async (run) => {
     if (qty > 0) await run("insert into purchase_allocation (po_line_id, order_line_id, qty) values ($1,$2,$3) on conflict (po_line_id, order_line_id) do update set qty = excluded.qty", [plId, olId, qty]);
     else await run("delete from purchase_allocation where po_line_id = $1 and order_line_id = $2", [plId, olId]);
-    await recalcOrderStatus(ol.order_id, run, "Allocation changed");
+    await recalcOrderStatus(ol.order_id, run, "Units for customers changed");
   });
   go(path);
 }
@@ -329,7 +329,7 @@ export async function cancelOrder(fd: FormData) {
   const o = await one("select * from customer_order where id = $1", [oid]);
   if (!o || ["cancelled", "closed", "delivered", "part_delivered"].includes(o.status)) go(path, "This order can't be cancelled at this stage. Record a return or claim instead.");
   const alloc = await one("select count(*)::int as n from purchase_allocation a join customer_order_line ol on ol.id = a.order_line_id where ol.order_id = $1", [oid]);
-  if (alloc!.n > 0) go(path, "Units for this order are already allocated on a supplier order. Remove those allocations first (they become spare stock), then cancel.");
+  if (alloc!.n > 0) go(path, "Units on a supplier order are set aside for this order. Remove them there first (they become spare stock), then cancel.");
   const money = await orderMoney(oid);
   const keep = num(fd, "non_refundable_amount", { min: 0 }) ?? 0;
   const keepEtb = keep * money.rate;
@@ -389,9 +389,9 @@ export async function addExpense(fd: FormData) {
        where pl.po_id = $1 group by ol.order_id`,
       [poId],
     );
-    if (!rows.length) go(path, "No customer orders are allocated on this supplier order, so the cost can't be shared out.");
+    if (!rows.length) go(path, "No customer orders get units from this supplier order, so the cost can't be shared out.");
     if (method === "manual") {
-      shares = rows.map((r) => ({ order_id: r.order_id, etb: num(fd, `manual_${r.order_id}`, { min: 0 }) ?? 0, basis: "Typed in by hand" }));
+      shares = rows.map((r) => ({ order_id: r.order_id, etb: num(fd, `manual_${r.order_id}`, { min: 0 }) ?? 0, basis: "Entered by hand" }));
       const sum = shares.reduce((s, x) => s + x.etb, 0);
       if (Math.abs(sum - totalEtb) > 1) go(path, `The amounts typed in add up to ${sum.toFixed(2)} ETB, but the cost is ${totalEtb.toFixed(2)} ETB.`);
     } else {

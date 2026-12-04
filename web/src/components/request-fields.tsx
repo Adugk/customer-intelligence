@@ -48,7 +48,7 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
         {(exclusives.length > 0 || supplies.length > 0) && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {exclusives.length > 0 && (
-              <Field label="Under exclusivity agreement" hint="Only for the Exclusive method.">
+              <Field label="Under exclusive agreement" hint="Only for the Exclusive method.">
                 <select className="inp" name="exclusivity_id" defaultValue={r?.exclusivity_id ?? ""}>
                   <option value="">None</option>
                   {exclusives.map((a) => (
@@ -81,7 +81,7 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
         <Field label="How urgent">
           <Select name="urgency" options={OPT.urgency} defaultValue={r?.urgency} />
         </Field>
-        <Field label="Counted in">
+        <Field label="Unit (how it is counted)">
           <Select name="unit" options={OPT.unit} defaultValue={r?.unit ?? "piece"} blank={false} />
         </Field>
         <Field label="Same as this product in your list" className="sm:col-span-2" hint="Needed to compare suppliers and combine customers.">
@@ -111,10 +111,10 @@ export function RequestFields({ r, products, contacts, methods, agreements = [] 
           <Field label="Details" className="sm:col-span-2" hint="Size, colour, version, original or not…">
             <Area name="specification" defaultValue={r?.specification} rows={2} />
           </Field>
-          <Field label="Link or photo address">
+          <Field label="Link to a photo or web page">
             <Text name="reference_link" defaultValue={r?.reference_link} />
           </Field>
-          <Field label="Would accept instead">
+          <Field label="Would also accept" hint="e.g. another brand or colour">
             <Text name="accept_alternatives" defaultValue={r?.accept_alternatives} />
           </Field>
           <Field label="Price they hope for (each)">

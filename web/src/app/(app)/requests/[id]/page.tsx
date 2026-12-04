@@ -54,14 +54,14 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
     next = (
       <form action={startCase}>
         <input type="hidden" name="request_id" value={id} />
-        <p className="mb-2 text-sm">Everything needed is recorded. Next: find suppliers and collect their prices.</p>
+        <p className="mb-2 text-sm">Everything needed is recorded. Next: find suppliers and collect their quotes.</p>
         <button className="btn-primary">Start finding suppliers</button>
       </form>
     );
-  else if (!kase.chosen_quote_id) next = <NextLink href={`/cases/${kase.id}`} text={quotes.length ? `${quotes.length} supplier ${quotes.length === 1 ? "quote" : "quotes"} received — compare and choose one.` : "Ask suppliers for prices and record their quotes."} />;
-  else if (draft) next = <NextLink href={`/quotes/${draft.id}`} text={`Price ${draft.code} is a draft — check it and send it to the customer.`} />;
-  else if (sent) next = <NextLink href={`/quotes/${sent.id}`} text={`Price ${sent.code} sent — waiting for the customer. Confirm the order when they accept in writing or pay.`} />;
-  else next = <NextLink href={`/quotes/new?request=${id}`} text="Supplier chosen — prepare the customer's price." />;
+  else if (!kase.chosen_quote_id) next = <NextLink href={`/cases/${kase.id}`} text={quotes.length ? `${quotes.length} supplier ${quotes.length === 1 ? "quote" : "quotes"} received. Compare them and choose one.` : "Ask suppliers for their prices and record each quote."} />;
+  else if (draft) next = <NextLink href={`/quotes/${draft.id}`} text={`Quote ${draft.code} is a draft. Check it, then send it to the customer.`} />;
+  else if (sent) next = <NextLink href={`/quotes/${sent.id}`} text={`Quote ${sent.code} was sent. Waiting for the customer. Confirm the order when they accept in writing or pay.`} />;
+  else next = <NextLink href={`/quotes/new?request=${id}`} text="Supplier chosen. Next: prepare a quote for the customer." />;
 
   return (
     <div className="max-w-4xl">
@@ -80,7 +80,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
           <div className="mt-2 flex flex-wrap gap-1.5">
             <StatusChip status={r.status} />
             <Chip tone={r.use_type === "unsure" ? "warn" : "neutral"}>{label(r.use_type)}</Chip>
-            {methodLabel ? <Chip tone="brand">{methodLabel}</Chip> : !closed && <Chip tone="warn">Purchase method not chosen</Chip>}
+            {methodLabel ? <Chip tone="brand">{methodLabel}</Chip> : !closed && <Chip tone="warn">Buying method not chosen</Chip>}
             {r.needed_by && <Chip tone={String(r.needed_by) < todayISO() && !closed ? "danger" : "neutral"}>Needed by {fmtDate(r.needed_by)}</Chip>}
           </div>
         </div>
@@ -94,12 +94,12 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
 
         {clashes.length > 0 && (
           <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-            <strong>Exclusivity clash.</strong> {clashes.map((c) => `${c.trading_name} has an active exclusive agreement for “${c.title}” (${c.code}${c.end_date ? `, until ${fmtDate(c.end_date)}` : ""}).`).join(" ")} Check the agreement before sourcing this for another customer.
+            <strong>Already exclusive to another customer.</strong> {clashes.map((c) => `${c.trading_name} has an active exclusive agreement for “${c.title}” (${c.code}${c.end_date ? `, until ${fmtDate(c.end_date)}` : ""}).`).join(" ")} Check that agreement before buying this for someone else.
           </div>
         )}
 
         {(r.purchase_method === "exclusive" || r.purchase_method === "recurring") && (
-          <Card title={r.purchase_method === "exclusive" ? "Exclusivity" : "Recurring supply"}>
+          <Card title={r.purchase_method === "exclusive" ? "Exclusive agreement" : "Recurring supply"}>
             {r.purchase_method === "exclusive" ? (
               r.exclusivity_id ? (
                 <p className="text-sm">
@@ -108,7 +108,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
                 </p>
               ) : (
                 <p className="text-sm">
-                  No exclusivity agreement recorded yet.{" "}
+                  No exclusive agreement recorded yet.{" "}
                   <Link href={`/agreements/new?kind=exclusive&customer=${r.business_id}&request=${id}`} className="text-brand">
                     Record the agreed conditions →
                   </Link>
@@ -122,7 +122,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
               <p className="text-sm">
                 Not linked to a supply agreement.{" "}
                 <Link href={`/agreements/new?kind=supply&customer=${r.business_id}&request=${id}`} className="text-brand">
-                  Set up the regular supply →
+                  Set up the recurring supply →
                 </Link>
               </p>
             )}
@@ -134,7 +134,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
             items={[
               ["Product in your list", r.product_name ?? <span className="text-amber-700 dark:text-amber-300">Not linked yet</span>],
               ["Details", r.specification],
-              ["Would accept instead", r.accept_alternatives],
+              ["Would also accept", r.accept_alternatives],
               ["Price they hope for", r.target_price != null ? `${fmtNum(r.target_price, 2)} ${r.target_currency ?? ""} each` : null],
               ["How urgent", label(r.urgency)],
               ["Deliver to", r.delivery_place],
@@ -176,7 +176,7 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
         )}
 
         {cquotes.length > 0 && (
-          <Card title="Prices sent to the customer">
+          <Card title="Quotes sent to the customer">
             <ul className="space-y-1 text-sm">
               {cquotes.map((x) => (
                 <li key={x.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -239,7 +239,7 @@ function ComplianceNote({ useType, regulated, category }: { useType: string; reg
   if (useType === "unsure")
     return (
       <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-        <strong>Use not confirmed.</strong> Ask whether this is for personal use or for a business. Until then the request can&apos;t get a quote or an order.
+        <strong>Personal or business use not confirmed.</strong> Ask whether this is for personal use or for a business. Until then the request can&apos;t get a quote or an order.
       </p>
     );
   return (

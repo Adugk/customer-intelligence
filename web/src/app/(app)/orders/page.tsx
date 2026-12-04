@@ -38,7 +38,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         </Link>
       </div>
       {orders.length === 0 ? (
-        <Empty>{view === "customer" ? "No customer orders yet. An order starts when a customer accepts a price in writing or pays." : "No supplier orders yet. Create one from a sourcing case once a customer order is confirmed."}</Empty>
+        <Empty>{view === "customer" ? "No customer orders yet. An order starts when a customer accepts a quote in writing or pays." : "No supplier orders yet. Once a customer order is confirmed, make one from the request's supplier search."}</Empty>
       ) : (
         <ul className="space-y-2">
           {orders.map((o) => (

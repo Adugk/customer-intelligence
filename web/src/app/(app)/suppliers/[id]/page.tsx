@@ -524,7 +524,7 @@ function OfferForm({ supplierId, o, products, currency }: { supplierId: string; 
         <Field label="Brand">
           <Text name="brand" defaultValue={o?.brand} />
         </Field>
-        <Field label="Model / SKU">
+        <Field label="Model or item code">
           <Text name="model_sku" defaultValue={o?.model_sku} />
         </Field>
         <Field label="Size, colour or version">
@@ -533,7 +533,7 @@ function OfferForm({ supplierId, o, products, currency }: { supplierId: string; 
         <Field label="Made in">
           <Text name="origin_country" defaultValue={o?.origin_country} />
         </Field>
-        <Field label="Counted in">
+        <Field label="Unit (how it is counted)">
           <Select name="unit" options={OPT.unit} defaultValue={o?.unit ?? "piece"} blank={false} />
         </Field>
         <Field label="Condition">

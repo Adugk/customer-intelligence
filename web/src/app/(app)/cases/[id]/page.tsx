@@ -38,7 +38,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title={c.title} subtitle={`${c.code} · finding suppliers${c.product_name ? ` · ${c.product_name}` : ""}`} back={reqs[0] ? { href: `/requests/${reqs[0].id}`, label: "Back to request" } : { href: "/requests", label: "Requests" }} />
+      <PageHeader title={c.title} subtitle={`Supplier search ${c.code}${c.product_name ? ` · ${c.product_name}` : ""}`} back={reqs[0] ? { href: `/requests/${reqs[0].id}`, label: "Back to request" } : { href: "/requests", label: "Requests" }} />
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
 
       <div className="space-y-4">
@@ -65,7 +65,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted">Each customer keeps their own quantity, price and payment. Buying together never merges them into one anonymous order.</p>
+          <p className="mt-2 text-xs text-muted">Each customer keeps their own quantity, price and payment. Buying together never mixes them into one order.</p>
           {candidates.length > 0 && (
             <div className="mt-3">
               <Details summary={`+ Add another customer who wants the same product (${candidates.length})`}>
@@ -102,10 +102,10 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
                     <tr className="border-b border-line text-left text-xs text-muted">
                       <th className="py-2 pr-2 font-medium">Supplier</th>
                       <th className="py-2 pr-2 font-medium">Offered</th>
-                      <th className="py-2 pr-2 text-right font-medium">Total incl. delivery</th>
+                      <th className="py-2 pr-2 text-right font-medium">Total with delivery</th>
                       <th className="py-2 pr-2 text-right font-medium">Per unit</th>
-                      <th className="py-2 pr-2 text-right font-medium">Days</th>
-                      <th className="py-2 pr-2 font-medium">Terms</th>
+                      <th className="py-2 pr-2 text-right font-medium">Delivery (days)</th>
+                      <th className="py-2 pr-2 font-medium">Payment and returns</th>
                       <th className="py-2 font-medium">Status</th>
                     </tr>
                   </thead>
@@ -143,7 +143,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
                           </td>
                           <td className="py-2 pr-2 text-right font-medium tabular-nums">
                             {fmtNum(total, 2)} {x.currency}
-                            {Number(x.delivery_charge) > 0 && <div className="text-xs font-normal text-muted">incl. {fmtNum(x.delivery_charge, 2)} delivery</div>}
+                            {Number(x.delivery_charge) > 0 && <div className="text-xs font-normal text-muted">including {fmtNum(x.delivery_charge, 2)} delivery</div>}
                           </td>
                           <td className="py-2 pr-2 text-right tabular-nums">{qty ? fmtNum(total / qty, 2) : "—"}</td>
                           <td className="py-2 pr-2 text-right tabular-nums">{x.lead_time_days ?? "—"}</td>
@@ -168,7 +168,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
                               <form action={expireSupplierQuote} className="mt-1">
                                 <input type="hidden" name="case_id" value={id} />
                                 <input type="hidden" name="quote_id" value={x.id} />
-                                <button className="text-xs text-muted underline">Mark expired</button>
+                                <button className="text-xs text-muted underline">Mark as expired</button>
                               </form>
                             )}
                           </td>
@@ -209,7 +209,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
                   <Field label="Currency">
                     <Select name="currency" options={OPT.currency} defaultValue="AED" blank={false} />
                   </Field>
-                  <Field label="Their quote number">
+                  <Field label="Their quote number" hint="If the supplier gave one.">
                     <Text name="reference" />
                   </Field>
                   <Field label="Received on">
@@ -249,7 +249,7 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
                       <input className="inp col-span-2 sm:col-span-1" name={`line_desc_${i}`} placeholder="Description" defaultValue={i === 0 ? c.title : ""} />
                       <input className="inp" name={`line_qty_${i}`} type="number" step="any" min={0} placeholder="Qty" defaultValue={i === 0 ? String(needed || "") : ""} />
                       <input className="inp" name={`line_price_${i}`} type="number" step="any" min={0} placeholder="Price each" />
-                      <input className="inp" name={`line_moq_${i}`} type="number" step="any" min={0} placeholder="Min order" />
+                      <input className="inp" name={`line_moq_${i}`} type="number" step="any" min={0} placeholder="Minimum order" />
                     </div>
                   ))}
                 </div>

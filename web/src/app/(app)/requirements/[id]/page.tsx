@@ -153,7 +153,7 @@ export default async function RequirementPage({ params, searchParams }: PageProp
           <form action={saveRequirementStatus} className="space-y-3">
             <input type="hidden" name="requirement_id" value={id} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Status" hint="“Details known” and “Ready to quote” are only allowed when the needed facts are filled in.">
+              <Field label="Status" hint="You can only choose “Details known” or “Ready to quote” once the needed details are filled in.">
                 <Select name="demand_status" options={OPT.demandStatus} defaultValue={r.demand_status} blank={false} />
               </Field>
               <Field label="Will they try us?">
@@ -185,7 +185,7 @@ export default async function RequirementPage({ params, searchParams }: PageProp
                 ["In your product list as", product ? product.name : "Not linked yet"],
                 ["Brand", label(r.brand_requirement)],
                 ["Condition", label(r.condition_required)],
-                ["Genuine or generic", label(r.authenticity_required)],
+                ["Genuine brand or unbranded", label(r.authenticity_required)],
                 ["Details (size, model…)", r.specification_notes],
                 ["Would also accept", r.accepted_alternatives],
                 ["Links", r.reference_links],
@@ -226,7 +226,7 @@ export default async function RequirementPage({ params, searchParams }: PageProp
               <Field label="Condition">
                 <Select name="condition_required" options={OPT.condition} defaultValue={r.condition_required} />
               </Field>
-              <Field label="Genuine or generic?" hint="We never source fake or copy products.">
+              <Field label="Genuine brand or unbranded?" hint="We never buy fake or copied products.">
                 <Select name="authenticity_required" options={OPT.authenticity} defaultValue={r.authenticity_required} />
               </Field>
               <Field label="Would also accept">
@@ -263,10 +263,10 @@ export default async function RequirementPage({ params, searchParams }: PageProp
                     <Field label="Brand">
                       <Text name="brand" />
                     </Field>
-                    <Field label="Model / SKU">
+                    <Field label="Model or item code">
                       <Text name="model_sku" />
                     </Field>
-                    <Field label="Standard unit">
+                    <Field label="Unit (how it is counted)">
                       <Select name="standard_unit" options={OPT.unit} defaultValue={r.unit ?? "piece"} blank={false} />
                     </Field>
                   </div>
@@ -451,7 +451,7 @@ export default async function RequirementPage({ params, searchParams }: PageProp
               <Field label="Expected date">
                 <DateInput name="next_purchase_date" defaultValue={r.next_purchase_date} />
               </Field>
-              <Field label="How sure">
+              <Field label="How sure is this date?">
                 <Select name="next_purchase_date_precision" options={OPT.datePrecision} defaultValue={r.next_purchase_date_precision} />
               </Field>
               <Field label="Quantity">
@@ -496,7 +496,7 @@ export default async function RequirementPage({ params, searchParams }: PageProp
             <Field label="Other">
               <Text name="other_attribute" />
             </Field>
-            <Field label="% of total">
+            <Field label="Share of the total (%)">
               <NumberInput name="share_pct" />
             </Field>
             <Submit className="col-span-2 sm:col-span-5 sm:w-fit">Add</Submit>

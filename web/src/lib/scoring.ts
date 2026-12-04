@@ -131,7 +131,7 @@ export function scoreRequirement(r: Row, ctx: ScoreContext): ScoreResult {
 }
 
 export function scoreBand(score: number): { label: string; action: string; cls: string } {
-  if (score >= 70) return { label: "High priority", action: "Worth acting on now — prepare an offer", cls: "bg-emerald-600 text-white" };
+  if (score >= 70) return { label: "High priority", action: "Worth acting on now — prepare a quote", cls: "bg-emerald-600 text-white" };
   if (score >= 45) return { label: "Good", action: "Promising — fill in what's missing", cls: "bg-sky-600 text-white" };
   if (score >= 20) return { label: "Early", action: "Keep in touch and check again before they next buy", cls: "bg-amber-500 text-white" };
   return { label: "Low", action: "Low for now — ask more questions or leave it", cls: "bg-slate-400 text-white" };

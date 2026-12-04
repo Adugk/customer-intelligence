@@ -56,7 +56,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
           <>
             <Link href={`/suppliers/${po.supplier_id}`} className="text-brand">{po.display_name}</Link>
             {po.quote_code && <> · from quote {po.quote_code}</>}
-            {po.sourcing_case_id && <> · <Link href={`/cases/${po.sourcing_case_id}`} className="text-brand">sourcing case</Link></>} · ordered {fmtDate(po.order_date)}
+            {po.sourcing_case_id && <> · <Link href={`/cases/${po.sourcing_case_id}`} className="text-brand">supplier search</Link></>} · ordered {fmtDate(po.order_date)}
           </>
         }
         back={{ href: "/orders?view=supplier", label: "Supplier orders" }}
@@ -66,7 +66,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
         <StatusChip status={po.status} />
         <Chip>Total {fmtNum(total, 2)} {cur}</Chip>
         <Chip tone={total - paid > 0.01 ? "warn" : "ok"}>{total - paid > 0.01 ? `To pay ${fmtNum(total - paid, 2)} ${cur}` : "Paid"}</Chip>
-        <Chip>1 {cur} = {fmtNum(po.rate_to_etb, 4)} ETB</Chip>
+        {cur !== "ETB" && <Chip>1 {cur} = {fmtNum(po.rate_to_etb, 4)} ETB</Chip>}
         {po.status === "draft" && <StatusButton id={id} to="sent" text="Mark as sent to supplier" primary />}
         {po.status === "sent" && <StatusButton id={id} to="confirmed_by_supplier" text="Supplier confirmed" primary />}
         {["received", "part_received"].includes(po.status) && <StatusButton id={id} to="closed" text="Close supplier order" />}
@@ -90,14 +90,14 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
                 <Mini label="Damaged / wrong" value={fmtNum(bad)} warn={bad > 0} />
                 <Mini label="For customers" value={fmtNum(allocated)} />
                 {rlines.length > 0 && good < allocated ? (
-                  <Mini label="Short for customers" value={fmtNum(allocated - good)} warn />
+                  <Mini label="Missing for customers" value={fmtNum(allocated - good)} warn />
                 ) : (
                   <Mini label="Spare" value={fmtNum(Math.max(0, (rlines.length ? good : Number(l.qty)) - allocated))} />
                 )}
               </div>
-              {rlines.length > 0 && got < Number(l.qty) && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{fmtNum(Number(l.qty) - got)} units have not arrived yet. They stay outstanding.</p>}
+              {rlines.length > 0 && got < Number(l.qty) && <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">{fmtNum(Number(l.qty) - got)} units have not arrived yet. We are still waiting for them.</p>}
               {rlines.length > 0 && good < allocated && (
-                <p className="mt-2 text-sm text-red-700 dark:text-red-300">More units are promised to customers ({fmtNum(allocated)}) than arrived in good condition ({fmtNum(good)}). {got < Number(l.qty) ? "Wait for the rest, or reduce an allocation below." : "Ask the supplier to replace the bad units, or reduce an allocation below."}</p>
+                <p className="mt-2 text-sm text-red-700 dark:text-red-300">More units are promised to customers ({fmtNum(allocated)}) than arrived in good condition ({fmtNum(good)}). {got < Number(l.qty) ? "Wait for the rest, or give fewer units to a customer below." : "Ask the supplier to replace the bad units, or give fewer units to a customer below."}</p>
               )}
               <div className="mt-3">
                 <div className="lbl">Units for each customer</div>
@@ -196,19 +196,19 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
                       <div className="col-span-2 text-sm font-medium sm:col-span-6">
                         {l.description} <span className="font-normal text-muted">(ordered {fmtNum(l.qty)}, arrived so far {fmtNum(sum(l.id, "qty_received"))})</span>
                       </div>
-                      <Field label="Arrived now">
+                      <Field label="How many arrived">
                         <NumberInput name={`got_${l.id}`} />
                       </Field>
-                      <Field label="Of which damaged">
+                      <Field label="How many are damaged">
                         <NumberInput name={`damaged_${l.id}`} />
                       </Field>
-                      <Field label="Of which wrong">
+                      <Field label="How many are the wrong item">
                         <NumberInput name={`wrong_${l.id}`} />
                       </Field>
-                      <Field label="Check result">
+                      <Field label="Result of checking the goods">
                         <Select name={`inspection_${l.id}`} options={OPT.inspection} defaultValue="passed" blank={false} />
                       </Field>
-                      <Field label="Serial / batch / expiry" className="col-span-2">
+                      <Field label="Serial number, batch or expiry date" className="col-span-2">
                         <Text name={`serial_${l.id}`} />
                       </Field>
                       <Field label="Notes" className="col-span-2 sm:col-span-6">
@@ -246,7 +246,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
               </Details>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-muted">Allocate units to customer orders first, so costs can be shared between them.</p>
+            <p className="mt-2 text-sm text-muted">First say how many units go to each customer order. Then costs can be shared between them.</p>
           )}
         </Card>
       </div>

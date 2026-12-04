@@ -28,10 +28,10 @@ export default async function NewPurchaseOrderPage({ searchParams }: PageProps<"
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="Order from the supplier" subtitle={sq ? `${sq.display_name} · quote ${sq.code}` : c.title} back={{ href: `/cases/${cid}`, label: "Back to sourcing case" }} />
+      <PageHeader title="Order from the supplier" subtitle={sq ? `${sq.display_name} · quote ${sq.code}` : c.title} back={{ href: `/cases/${cid}`, label: "Back to supplier search" }} />
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       {!sq ? (
-        <p className="text-sm">Choose a supplier quote in the sourcing case first.</p>
+        <p className="text-sm">First choose a supplier quote in the supplier search.</p>
       ) : (
         <form action={createPurchaseOrder} className="space-y-4">
           <input type="hidden" name="case_id" value={cid} />
@@ -73,10 +73,10 @@ export default async function NewPurchaseOrderPage({ searchParams }: PageProps<"
           </Card>
           <Card title="Details">
             <div className="grid gap-3 sm:grid-cols-3">
-              <Field label={`Rate: 1 ${sq.currency} = ? ETB`} hint={rate ? `Latest recorded: ${rate.rate}` : sq.currency === "ETB" ? "Prices are in ETB" : "No rate recorded yet — enter it"}>
+              <Field label={`Exchange rate: 1 ${sq.currency} = how many ETB?`} hint={rate ? `Latest recorded: ${rate.rate}` : sq.currency === "ETB" ? "Prices are in ETB" : "No rate recorded yet — enter it"}>
                 <NumberInput name="rate_to_etb" defaultValue={sq.currency === "ETB" ? 1 : (rate?.rate ?? undefined)} />
               </Field>
-              <Field label="Expected ready on">
+              <Field label="Supplier says it will be ready on">
                 <DateInput name="expected_date" />
               </Field>
               <Field label="Notes">

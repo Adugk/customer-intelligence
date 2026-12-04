@@ -242,7 +242,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             <div id="arrangements" className="scroll-mt-20 space-y-3">
               <form action={savePreferredMethods} className="space-y-2">
                 <input type="hidden" name="business_id" value={id} />
-                <p className="text-sm text-muted">Ways this customer likes to buy. Each request still gets its own method.</p>
+                <p className="text-sm text-muted">How this customer likes to buy. Each request still gets its own buying method.</p>
                 <div className="flex flex-wrap gap-2">
                   {methodList
                     .filter((m) => !m.archived || (b.preferred_methods ?? []).includes(m.code))
@@ -257,7 +257,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                       </label>
                     ))}
                 </div>
-                <button className="btn-ghost px-3 py-1 text-sm">Save preferred methods</button>
+                <button className="btn-ghost px-3 py-1 text-sm">Save preferred buying methods</button>
               </form>
               {agreements.length > 0 && (
                 <ul className="divide-y divide-line border-t border-line text-sm">
@@ -265,7 +265,7 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
                     <li key={a.id}>
                       <Link href={`/agreements/${a.kind}/${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                         <span>
-                          <span className="text-muted">{a.kind === "exclusive" ? "Exclusive" : "Regular supply"} {a.code}</span> · {a.title}
+                          <span className="text-muted">{a.kind === "exclusive" ? "Exclusive agreement" : "Recurring supply"} {a.code}</span> · {a.title}
                           {a.next_due && <> · next {fmtDate(a.next_due)}</>}
                           {a.until && <> · until {fmtDate(a.until)}</>}
                         </span>
@@ -277,10 +277,10 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               )}
               <div className="flex flex-wrap gap-3 text-sm">
                 <Link href={`/agreements/new?kind=exclusive&customer=${id}`} className="text-brand">
-                  + Exclusivity agreement
+                  + Exclusive agreement
                 </Link>
                 <Link href={`/agreements/new?kind=supply&customer=${id}`} className="text-brand">
-                  + Regular supply
+                  + Recurring supply
                 </Link>
               </div>
             </div>

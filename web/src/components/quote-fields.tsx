@@ -27,7 +27,7 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
             <DateInput name="valid_until" defaultValue={qt?.valid_until} />
           </Field>
           {methods && (
-            <Field label="Purchase method" className="col-span-2" hint="Copied from the request. Change it only if this price is for a different way of buying.">
+            <Field label="Buying method" className="col-span-2" hint="Copied from the request. Change it only if this quote is for a different way of buying.">
               <select name="purchase_method" className="inp" defaultValue={qt?.purchase_method ?? ""}>
                 <option value="">Not decided yet</option>
                 {choosable(methods, qt?.purchase_method).map((m) => (
@@ -40,7 +40,7 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           )}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Field label="Our service fee">
+          <Field label="Our service fee" hint="What we charge for finding and buying the goods.">
             <NumberInput name="service_fee" defaultValue={qt?.service_fee} />
           </Field>
           <Field label="Transport (estimate)">
@@ -55,7 +55,7 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           <Field label="Other">
             <NumberInput name="other_charge" defaultValue={qt?.other_charge} />
           </Field>
-          <Field label="Other is for">
+          <Field label="What the other charge is for">
             <Text name="other_charge_label" defaultValue={qt?.other_charge_label} />
           </Field>
         </div>
@@ -65,7 +65,7 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
           <Field label="Payment terms" hint="e.g. 50% deposit to order, balance on delivery">
             <Text name="payment_terms" defaultValue={qt?.payment_terms} />
           </Field>
-          <Field label="Delivery estimate" hint="e.g. 2–3 weeks after deposit">
+          <Field label="Expected delivery time" hint="e.g. 2–3 weeks after the deposit">
             <Text name="delivery_estimate" defaultValue={qt?.delivery_estimate} />
           </Field>
           <Field label="What's included">
@@ -81,13 +81,13 @@ export function QuoteFields({ qt, line, costCurrency, suggestedRate, methods }: 
       </Card>
       <Card title="Our cost (private — never shown to the customer)">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Field label="Supplier price each (estimate)">
+          <Field label="Supplier price each (estimate)" hint="What we expect to pay the supplier per unit.">
             <NumberInput name="est_unit_cost" defaultValue={line?.est_unit_cost} />
           </Field>
           <Field label="In currency">
             <Select name="cost_currency" options={OPT.currency} defaultValue={cc ?? "AED"} blank={false} />
           </Field>
-          <Field label="Rate: 1 of that = ? quote currency" hint={suggestedRate ? `Latest recorded: ${suggestedRate}` : "Add rates on the Money page"}>
+          <Field label="Exchange rate: 1 of that currency = how much in the quote currency?" hint={suggestedRate ? `Latest recorded: ${suggestedRate}` : "Add rates on the Money page"}>
             <NumberInput name="cost_rate_to_quote" defaultValue={qt?.cost_rate_to_quote ?? suggestedRate ?? undefined} />
           </Field>
         </div>

@@ -90,7 +90,7 @@ export async function updateRequest(fd: FormData) {
   if (!id) redirect("/requests");
   const before = await one("select * from sourcing_request where id = $1", [id]);
   if (!before) redirect("/requests");
-  if (!["new", "needs_details", "ready", "finding_suppliers"].includes(before.status)) goReq(id, "This request already has a price sent or an order. Make changes on the quote or order instead.");
+  if (!["new", "needs_details", "ready", "finding_suppliers"].includes(before.status)) goReq(id, "This request already has a quote sent or an order. Make changes on the quote or order instead.");
   const f = requestFields(fd);
   if (!f.description || !f.quantity) goReq(id, "Please keep a description and a quantity.");
   const m = await methodFields(fd, before.business_id);
@@ -154,10 +154,10 @@ export async function addRequestToCase(fd: FormData) {
   if (!rid) goCase(cid, "Please choose a request.");
   const [c, r] = await Promise.all([one("select * from sourcing_case where id = $1", [cid]), one("select * from sourcing_request where id = $1", [rid])]);
   if (!c || !r) goCase(cid, "Not found.");
-  if (r.sourcing_case_id) goCase(cid, "That request is already in a sourcing case.");
+  if (r.sourcing_case_id) goCase(cid, "That request already has its own supplier search.");
   if (!["ready", "finding_suppliers", "new", "needs_details"].includes(r.status)) goCase(cid, "Only open requests can be added.");
-  if (requestReadyGaps(r).length) goCase(cid, "That request is missing details (use, quantity or date). Complete it first.");
-  if (c.product_id && r.product_id !== c.product_id) goCase(cid, "Only requests for the same product (linked to the same product in your list) can share a case.");
+  if (requestReadyGaps(r).length) goCase(cid, "That request is missing details (personal or business use, quantity or date). Fill them in first.");
+  if (c.product_id && r.product_id !== c.product_id) goCase(cid, "Only requests for the same product (linked to the same item in your product list) can be searched together.");
   const members = await q("select distinct business_id from sourcing_request where sourcing_case_id = $1", [cid]);
   const ids = [...new Set([...members.map((m) => m.business_id as string), r.business_id as string])];
   const excl = await q(
@@ -165,16 +165,16 @@ export async function addRequestToCase(fd: FormData) {
      where bc.condition_type = 'exclusivity' and bc.business_id = any($1::uuid[]) limit 1`,
     [ids],
   );
-  if (excl.length && ids.length > 1) goCase(cid, `${excl[0].trading_name} asked for exclusivity. Handle their request in its own case.`);
+  if (excl.length && ids.length > 1) goCase(cid, `${excl[0].trading_name} asked to be the only buyer. Find suppliers for their request separately.`);
   const exclReq = await q(
     `select b.trading_name from sourcing_request sr join business b on b.id = sr.business_id
      where (sr.sourcing_case_id = $1 or sr.id = $2) and (sr.purchase_method = 'exclusive' or sr.exclusivity_id is not null) limit 1`,
     [cid, rid],
   );
-  if (exclReq.length && ids.length > 1) goCase(cid, `${exclReq[0].trading_name}'s request is exclusive. Handle it in its own case.`);
+  if (exclReq.length && ids.length > 1) goCase(cid, `${exclReq[0].trading_name}'s request is exclusive. Find suppliers for it separately.`);
   await tx(async (run) => {
     await run("update sourcing_request set sourcing_case_id = $2, updated_at = now() where id = $1", [rid, cid]);
-    await setRequestStatus(run, rid, "finding_suppliers", "Added to a shared sourcing case");
+    await setRequestStatus(run, rid, "finding_suppliers", "Added to a shared supplier search");
   });
   goCase(cid);
 }
@@ -185,10 +185,10 @@ export async function removeRequestFromCase(fd: FormData) {
   const rid = uuid(fd, "request_id");
   if (!cid || !rid) redirect("/requests");
   const r = await one("select status from sourcing_request where id = $1 and sourcing_case_id = $2", [rid, cid]);
-  if (r && !["ready", "finding_suppliers", "needs_details", "new"].includes(r.status)) goCase(cid, "A price was already sent for that request — it can't be removed from the case.");
+  if (r && !["ready", "finding_suppliers", "needs_details", "new"].includes(r.status)) goCase(cid, "A quote was already sent for that request, so it can't be removed from this search.");
   await tx(async (run) => {
     await run("update sourcing_request set sourcing_case_id = null, updated_at = now() where id = $1", [rid]);
-    await setRequestStatus(run, rid, "ready", "Removed from sourcing case");
+    await setRequestStatus(run, rid, "ready", "Removed from the supplier search");
   });
   goCase(cid);
 }
@@ -208,7 +208,7 @@ export async function addSupplierQuote(fd: FormData) {
     const qty = num(fd, `line_qty_${i}`, { min: 0 });
     const price = num(fd, `line_price_${i}`, { min: 0 });
     if (!desc && qty == null && price == null) continue;
-    if (!desc || !qty || qty <= 0 || price == null) goCase(cid, `Line ${i + 1}: please give a description, a quantity and a price each.`);
+    if (!desc || !qty || qty <= 0 || price == null) goCase(cid, `Line ${i + 1}: please fill in the product, the quantity and the price each.`);
     lines.push({ offer: uuid(fd, `line_offer_${i}`), desc, qty, price, moq: num(fd, `line_moq_${i}`, { min: 0 }) });
   }
   if (!lines.length) goCase(cid, "Please enter at least one product line with its price.");
@@ -249,7 +249,7 @@ export async function chooseSupplierQuote(fd: FormData) {
   if (!cid || !qid) redirect("/requests");
   if (!reason) goCase(cid, "Please write why you chose this supplier.");
   const qt = await one("select sq.*, s.verification_status from supplier_quote sq join supplier s on s.id = sq.supplier_id where sq.id = $1 and sq.sourcing_case_id = $2", [qid, cid]);
-  if (!qt) goCase(cid, "Quote not found.");
+  if (!qt) goCase(cid, "That supplier quote could not be found.");
   if (qt.verification_status === "rejected") goCase(cid, "This supplier was rejected in their checks and can't be chosen.");
   await tx(async (run) => {
     await run("update supplier_quote set status = 'not_chosen' where sourcing_case_id = $1 and id <> $2 and status in ('received','chosen')", [cid, qid]);

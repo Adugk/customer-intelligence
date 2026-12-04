@@ -21,7 +21,7 @@ export default async function PrintQuotePage({ params }: PageProps<"/quotes/[id]
     <main className="mx-auto max-w-2xl bg-white p-8 text-black print:p-0">
       <div className="flex items-start justify-between gap-4 border-b border-neutral-300 pb-4">
         <div>
-          <h1 className="text-2xl font-semibold">Price offer</h1>
+          <h1 className="text-2xl font-semibold">Quote</h1>
           <p className="text-sm text-neutral-600">
             {qt.code}
             {qt.revision_no > 1 && ` (version ${qt.revision_no})`} · {fmtDate(qt.sent_at ?? qt.created_at)}

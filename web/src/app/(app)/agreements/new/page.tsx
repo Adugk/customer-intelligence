@@ -27,18 +27,18 @@ export default async function NewAgreementPage({ searchParams }: PageProps<"/agr
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title={kind === "exclusive" ? "Exclusivity agreement" : "Regular supply"}
+        title={kind === "exclusive" ? "Exclusive agreement" : "Recurring supply agreement"}
         subtitle={
           kind === "exclusive"
             ? `${b.trading_name} gets this product only for themselves, in return for what they commit to buy. Record only what was actually agreed.`
-            : `${b.trading_name} wants the same product again and again. Set it up once; each round becomes a request with one click.`
+            : `${b.trading_name} wants the same product again and again. Set it up once. Each delivery then becomes a request with one click.`
         }
         back={back}
       />
       <ErrorNote message={get("error") || null} />
       {r && kind === "supply" && (
         <p className="mb-4 rounded-lg bg-surface-2 p-3 text-sm">
-          Request {r.code} will be linked as the first round. For “Next delivery needed by”, put the date of the <strong>following</strong> delivery.
+          Request {r.code} will be linked as the first delivery. For “Next delivery needed by”, put the date of the <strong>following</strong> delivery.
         </p>
       )}
       {kind === "exclusive" ? (
