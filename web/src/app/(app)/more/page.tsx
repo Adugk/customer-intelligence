@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHeader } from "@/components/ui";
+import { ADVANCED_PAGES, getSimpleMode } from "@/lib/settings";
 import { logout } from "../../(auth)/actions";
 
 /** The same groups as the side menu on larger screens. */
@@ -34,12 +35,14 @@ const GROUPS = [
   },
 ];
 
-export default function MorePage() {
+export default async function MorePage() {
+  const simple = await getSimpleMode();
+  const groups = GROUPS.map((g) => ({ ...g, links: simple ? g.links.filter((l) => !ADVANCED_PAGES.includes(l.href)) : g.links }));
   return (
     <>
       <PageHeader title="More" />
       <div className="space-y-5">
-        {GROUPS.map((g) => (
+        {groups.map((g) => (
           <section key={g.title}>
             <h2 className="mb-1.5 px-1 text-xs font-semibold tracking-wide text-muted uppercase">{g.title}</h2>
             <ul className="card divide-y divide-line">

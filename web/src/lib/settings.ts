@@ -18,6 +18,12 @@ export async function setSetting(key: string, value: unknown) {
   );
 }
 
+/** Simple mode hides the advanced pages (Agreements, Demand, Results) and the score boxes on Today. On by default. */
+export const ADVANCED_PAGES = ["/agreements", "/demand", "/results"];
+export async function getSimpleMode(): Promise<boolean> {
+  return (await getSetting<boolean>("simple_mode", true)) !== false;
+}
+
 export async function getScoreBands(): Promise<ScoreBands> {
   const b = await getSetting<Partial<ScoreBands>>("score_bands", DEFAULT_SCORE_BANDS);
   const ok = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;

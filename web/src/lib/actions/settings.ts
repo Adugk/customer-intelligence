@@ -8,6 +8,13 @@ import { num, str } from "../forms";
 import { setSetting } from "../settings";
 import { hashRecoveryCode, newRecoveryCodes, newSecret, verifyCode } from "../totp";
 
+export async function setSimpleMode(fd: FormData) {
+  await requireUser();
+  await setSetting("simple_mode", fd.get("simple") === "1");
+  revalidatePath("/", "layout");
+  redirect("/settings?saved=1");
+}
+
 export async function saveScoreBands(fd: FormData) {
   await requireUser();
   const b1 = num(fd, "b1", { min: 1 });

@@ -1,21 +1,22 @@
 import Link from "next/link";
 import { Card, Chip, ErrorNote, Field, NumberInput, PageHeader, Submit } from "@/components/ui";
 import { CodeForm } from "@/components/two-step-forms";
-import { newBackupCodes, saveScoreBands, startTwoStep, turnOffTwoStep } from "@/lib/actions/settings";
+import { newBackupCodes, saveScoreBands, setSimpleMode, startTwoStep, turnOffTwoStep } from "@/lib/actions/settings";
 import { requireUser } from "@/lib/auth";
 import { scoreAllActiveRequirements } from "@/lib/data";
 import { one } from "@/lib/db";
 import { fmtNum } from "@/lib/format";
 import { monthlyDemand } from "@/lib/scoring";
-import { getScoreBands } from "@/lib/settings";
+import { getScoreBands, getSimpleMode } from "@/lib/settings";
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const sp = await searchParams;
   const user = await requireUser();
-  const [u, bands, scored] = await Promise.all([
+  const [u, bands, scored, simple] = await Promise.all([
     one("select totp_enabled, jsonb_array_length(recovery_codes) as codes_left from app_user where id = $1", [user.id]),
     getScoreBands(),
     scoreAllActiveRequirements(),
+    getSimpleMode(),
   ]);
   // How today's products spread over the money levels — helps choose sensible amounts.
   const values = scored
@@ -32,6 +33,18 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
       {sp.saved && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Saved.</p>}
       {sp.off && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Two-step sign-in is now off.</p>}
+
+      <Card title="Simple mode" action={simple ? <Chip tone="ok">On</Chip> : <Chip>Off</Chip>}>
+        <p className="mb-3 text-sm text-muted">
+          {simple
+            ? "The menu shows only what you need to start: customers, requests, orders, suppliers and money. Agreements, Demand, Results and the priority-score boxes on Today are hidden. Nothing is deleted."
+            : "All pages are shown, including Agreements, Demand, Results and the priority-score boxes on Today."}
+        </p>
+        <form action={setSimpleMode}>
+          <input type="hidden" name="simple" value={simple ? "0" : "1"} />
+          <Submit>{simple ? "Show everything" : "Turn Simple mode back on"}</Submit>
+        </form>
+      </Card>
 
       <Card title="Sign-in security" action={u?.totp_enabled ? <Chip tone="ok">Two-step sign-in is on</Chip> : <Chip tone="warn">Two-step sign-in is off</Chip>}>
         {u?.totp_enabled ? (

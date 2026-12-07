@@ -194,17 +194,24 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
               <form action={addSupplierQuote} className="space-y-3">
                 <input type="hidden" name="case_id" value={id} />
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label="Supplier *">
-                    <select className="inp" name="supplier_id" required defaultValue="">
-                      <option value="" disabled>
-                        — Choose —
-                      </option>
+                  <Field label="Supplier *" hint="Not in the list? Type the new supplier below instead.">
+                    <select className="inp" name="supplier_id" defaultValue="">
+                      <option value="">— Choose, or add a new one below —</option>
                       {suppliers.map((s) => (
                         <option key={s.id} value={s.id}>
                           {s.display_name} ({label(s.verification_status)})
                         </option>
                       ))}
                     </select>
+                  </Field>
+                  <Field label="New supplier: name" hint="Only if they are not in the list.">
+                    <Text name="new_supplier_name" placeholder="e.g. Al Noor Trading" />
+                  </Field>
+                  <Field label="New supplier: phone">
+                    <Text name="new_supplier_phone" />
+                  </Field>
+                  <Field label="New supplier: area or city">
+                    <Text name="new_supplier_city" placeholder="e.g. Deira, Dubai" />
                   </Field>
                   <Field label="Currency">
                     <Select name="currency" options={OPT.currency} defaultValue="AED" blank={false} />

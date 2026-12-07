@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { NEW_ITEMS } from "@/lib/new-items";
 
+/** Pages hidden in Simple mode (kept in sync with ADVANCED_PAGES in lib/settings). */
+const ADVANCED = ["/agreements", "/demand", "/results"];
+
 /** The main menu, in groups. Every page in the app is reachable from here. */
 const GROUPS: { title?: string; links: { href: string; label: string }[] }[] = [
   { links: [{ href: "/", label: "Today" }] },
@@ -49,7 +52,7 @@ function isActive(path: string, href: string) {
 
 const linkCls = (on: boolean) => `block rounded-lg px-3 py-2 text-sm font-medium ${on ? "bg-brand/10 text-brand" : "text-muted hover:bg-surface-2 hover:text-ink"}`;
 
-export function Sidebar({ logout }: { logout: () => Promise<void> }) {
+export function Sidebar({ logout, simple }: { logout: () => Promise<void>; simple: boolean }) {
   const path = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const close = () => menu.current?.removeAttribute("open");
@@ -81,7 +84,7 @@ export function Sidebar({ logout }: { logout: () => Promise<void> }) {
         </div>
       </details>
       <nav className="flex flex-col gap-3 overflow-y-auto">
-        {GROUPS.map((g, i) => (
+        {GROUPS.map((g) => ({ ...g, links: simple ? g.links.filter((l) => !ADVANCED.includes(l.href)) : g.links })).map((g, i) => (
           <div key={i}>
             {g.title && <div className="mb-1 px-3 text-xs font-semibold tracking-wide text-muted/80 uppercase">{g.title}</div>}
             <div className="flex flex-col gap-0.5">

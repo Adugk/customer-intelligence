@@ -1,3 +1,4 @@
+import { getSimpleMode } from "@/lib/settings";
 import Link from "next/link";
 import { Card, Chip, Empty, PageHeader, ScorePill, StatusChip } from "@/components/ui";
 import { FollowUpRow } from "@/components/follow-up-row";
@@ -10,6 +11,7 @@ import { nextPurchase, staleGroups } from "@/lib/scoring";
 
 export default async function Dashboard() {
   const today = todayISO();
+  const simple = await getSimpleMode();
   const [due, counts, orphans, scored, supply] = await Promise.all([
     q(
       `select f.*, b.trading_name, b.code as business_code, s.display_name as supplier_name, r.customer_description, c.name as contact_name, c.phone_primary
@@ -163,7 +165,7 @@ export default async function Dashboard() {
         </Card>
         )}
 
-        {top.length > 0 && (
+        {!simple && top.length > 0 && (
         <Card title="Best chances to sell" action={<span className="text-xs text-muted">Highest priority score first</span>}>
           {top.length ? (
             <ul className="divide-y divide-line">
@@ -187,7 +189,7 @@ export default async function Dashboard() {
         </Card>
         )}
 
-        {stale.length > 0 && (
+        {!simple && stale.length > 0 && (
         <Card title="Information to check again" action={<span className="text-xs text-muted">Prices and stock get old quickly</span>}>
           {stale.length ? (
             <ul className="divide-y divide-line">

@@ -50,6 +50,22 @@ async function methodFields(fd: FormData, businessId: string) {
   return { purchase_method: method as string | null, exclusivity_id: exclusivity_id as string | null, supply_agreement_id: supply_agreement_id as string | null };
 }
 
+/** Finds a product with this exact name (ignoring case) or adds it to the product list. */
+async function findOrAddProduct(name: string, unit: string): Promise<string> {
+  const hit = await one("select id from product where lower(trim(name)) = lower(trim($1)) limit 1", [name]);
+  if (hit) return hit.id as string;
+  return (await one("insert into product (name, standard_unit) values ($1,$2) returning id", [name.trim(), unit]))!.id as string;
+}
+
+/** Finds a supplier with this exact name (ignoring case) or adds a new one with just the basics. */
+async function findOrAddSupplier(name: string, phone: string | null, city: string | null): Promise<string> {
+  const hit = await one("select id from supplier where archived_at is null and lower(trim(display_name)) = lower(trim($1)) limit 1", [name]);
+  if (hit) return hit.id as string;
+  const r = (await one("insert into supplier (display_name, supplier_type, city, phone, whatsapp) values ($1,'other',$2,$3,$3) returning id", [name.trim(), city, phone]))!;
+  await q("insert into interaction (supplier_id, channel, initiated_by, purpose, summary, outcome) values ($1,'call','us','introduction','First contact (added while recording a price)','information_gathered')", [r.id]);
+  return r.id as string;
+}
+
 export async function createRequest(fd: FormData) {
   await requireUser();
   const bid = uuid(fd, "business_id");
@@ -62,6 +78,8 @@ export async function createRequest(fd: FormData) {
   const requirementId = uuid(fd, "requirement_id");
   let productId = f.product_id;
   if (!productId && requirementId) productId = (await one("select product_id from product_requirement where id = $1", [requirementId]))?.product_id ?? null;
+  // Add as you go: a product not in the list yet is added to it (or matched by its exact name).
+  if (!productId) productId = await findOrAddProduct(f.description!, f.unit);
   const m = await methodFields(fd, bid);
   const gaps = requestReadyGaps(f);
   const status = gaps.length ? (f.use_type === "unsure" || !f.needed_by ? "needs_details" : "new") : "ready";
@@ -198,9 +216,12 @@ export async function removeRequestFromCase(fd: FormData) {
 export async function addSupplierQuote(fd: FormData) {
   await requireUser();
   const cid = uuid(fd, "case_id");
-  const sid = uuid(fd, "supplier_id");
   if (!cid) redirect("/requests");
-  if (!sid) goCase(cid, "Please choose the supplier.");
+  const newName = str(fd, "new_supplier_name", 150);
+  let sid = uuid(fd, "supplier_id");
+  if (!sid && newName) sid = await findOrAddSupplier(newName, str(fd, "new_supplier_phone", 40), str(fd, "new_supplier_city", 80));
+  if (!sid) goCase(cid, "Please choose the supplier, or type the name of a new one.");
+  const caseProduct = ((await one("select product_id from sourcing_case where id = $1", [cid]))?.product_id ?? null) as string | null;
   const currency = choice(fd, "currency", OPT.currency) ?? "AED";
   const lines: { offer: string | null; desc: string; qty: number; price: number; moq: number | null }[] = [];
   for (let i = 0; i < 3; i++) {
@@ -224,7 +245,13 @@ export async function addSupplierQuote(fd: FormData) {
       )
     )[0];
     for (const l of lines) {
-      const offer = l.offer ? (await run("select id, product_id from supplier_offer where id = $1 and supplier_id = $2", [l.offer, sid]))[0] : null;
+      let offer = l.offer ? (await run("select id, product_id from supplier_offer where id = $1 and supplier_id = $2", [l.offer, sid]))[0] : null;
+      // Add as you go: the first line becomes this supplier's product for the request, so its price is remembered.
+      if (!offer && caseProduct && lines.indexOf(l) === 0) {
+        offer =
+          (await run("select id, product_id from supplier_offer where supplier_id = $1 and product_id = $2 limit 1", [sid, caseProduct]))[0] ??
+          (await run("insert into supplier_offer (supplier_id, product_id, offer_name, moq) values ($1,$2,$3,$4) returning id, product_id", [sid, caseProduct, l.desc, l.moq]))[0];
+      }
       await run("insert into supplier_quote_line (quote_id, offer_id, product_id, description, qty, unit_price, moq) values ($1,$2,$3,$4,$5,$6,$7)", [
         qt.id, offer?.id ?? null, offer?.product_id ?? null, l.desc, l.qty, l.price, l.moq,
       ]);
