@@ -66,6 +66,80 @@ export async function createOrder(fd: FormData) {
   redirect(`/orders/${orderId}`);
 }
 
+// ---------- direct order: the customer orders outright, no price quote needed ----------
+
+/**
+ * Records a confirmed order in one step. The request and an accepted quote are created behind the scenes,
+ * so the order page, payments, supplier orders and delivery all work exactly as for a quoted order.
+ */
+export async function createDirectOrder(fd: FormData) {
+  await requireUser();
+  const bid = uuid(fd, "business_id");
+  if (!bid) redirect("/orders/new");
+  const back: (m: string) => never = (m: string) => go(`/orders/new?customer=${bid}`, m);
+  const desc = str(fd, "description", 300);
+  const qty = num(fd, "qty", { min: 0 });
+  const price = num(fd, "unit_price", { min: 0 });
+  const currency = choice(fd, "currency", OPT.currency) ?? "ETB";
+  const unit = choice(fd, "unit", OPT.unit) ?? "piece";
+  const useType = choice(fd, "use_type", OPT.useType);
+  const acceptance = choice(fd, "acceptance", OPT.acceptance);
+  const payAmount = num(fd, "pay_amount", { min: 0 });
+  if (!desc) back("Please write what they ordered.");
+  if (!qty || qty <= 0) back("Please enter how many they ordered.");
+  if (!price || price <= 0) back("Please enter the price each.");
+  if (!useType || useType === "unsure") back("Please choose what it is for. It decides how the goods can be brought to Ethiopia.");
+  if (!acceptance) back("Please choose how the customer confirmed: in writing, with a deposit, or by paying in full. A spoken yes is not an order.");
+  if ((acceptance === "deposit" || acceptance === "full_payment") && (!payAmount || payAmount <= 0)) back("Please enter the amount the customer paid.");
+  const rate = currency === "ETB" ? 1 : ((await latestRate(currency))?.rate ?? null);
+  if (!rate) back(`Please add an exchange rate for ${currency} → ETB first (Money page).`);
+  const fee = num(fd, "service_fee", { min: 0 }) ?? 0;
+  const neededBy = date(fd, "needed_by");
+  const orderId = await tx(async (run) => {
+    // Product: match by exact name or add it; a potential product a customer orders becomes Requested.
+    let pid = ((await run("select id from product where lower(trim(name)) = lower(trim($1)) limit 1", [desc]))[0]?.id ?? null) as string | null;
+    if (!pid) pid = (await run("insert into product (name, standard_unit) values ($1,$2) returning id", [desc!.trim(), unit]))[0].id as string;
+    await run("update product set stage = 'requested', requested_at = coalesce(requested_at, now()), updated_at = now() where id = $1 and stage = 'potential'", [pid]);
+    const req = (
+      await run(
+        `insert into sourcing_request (business_id, product_id, description, quantity, unit, use_type, target_price, target_currency, needed_by, status, notes)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'ready','Direct order — no quote was needed') returning id`,
+        [bid, pid, desc, qty, unit, useType, price, currency, neededBy],
+      )
+    )[0];
+    await run("insert into request_status_history (request_id, status, note) values ($1,'ready','Direct order')", [req.id]);
+    const qt = (
+      await run(
+        `insert into customer_quote (business_id, sourcing_request_id, currency, valid_until, service_fee, status, sent_at, decided_at, decision_note)
+         values ($1,$2,$3,$4,$5,'accepted',now(),now(),'Direct order — the customer ordered without a quote') returning id`,
+        [bid, req.id, currency, todayISO(), fee],
+      )
+    )[0];
+    await run("insert into customer_quote_line (quote_id, request_id, product_id, description, qty, unit_price) values ($1,$2,$3,$4,$5,$6)", [qt.id, req.id, pid, desc, qty, price]);
+    const o = (
+      await run(
+        `insert into customer_order (business_id, customer_quote_id, currency, rate_to_etb, service_fee, acceptance, notes)
+         values ($1,$2,$3,$4,$5,$6,$7) returning id, code`,
+        [bid, qt.id, currency, rate, fee, acceptance, str(fd, "notes")],
+      )
+    )[0];
+    await run("insert into customer_order_line (order_id, request_id, product_id, description, qty, unit_price) values ($1,$2,$3,$4,$5,$6)", [o.id, req.id, pid, desc, qty, price]);
+    await setRequestStatus(run, req.id, "confirmed", `Order ${o.code}`);
+    await run("insert into order_status_history (order_id, status, note) values ($1,'confirmed',$2)", [o.id, `Direct order, confirmed: ${acceptance}`]);
+    if (payAmount && payAmount > 0) {
+      await run(
+        `insert into payment (direction, kind, business_id, order_id, amount, currency, rate_to_etb, method, reference, paid_on)
+         values ('in',$1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [acceptance === "full_payment" ? "full" : "deposit", bid, o.id, payAmount, currency, rate, choice(fd, "pay_method", OPT.paymentMethod), str(fd, "pay_reference", 120), date(fd, "pay_date") ?? todayISO()],
+      );
+    }
+    await run("update business set updated_at = now() where id = $1", [bid]);
+    return o.id as string;
+  });
+  revalidatePath("/orders");
+  redirect(`/orders/${orderId}`);
+}
+
 // ---------- payments (money in from customers, money out to suppliers, refunds) ----------
 
 export async function recordPayment(fd: FormData) {

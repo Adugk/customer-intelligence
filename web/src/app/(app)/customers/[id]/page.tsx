@@ -172,6 +172,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
             <Link href={`/requests/new?customer=${id}`} className="btn-ghost">
               New request
             </Link>
+            <Link href={`/orders/new?customer=${id}`} className="btn-ghost">
+              New order
+            </Link>
             <Link href={`/customers/${id}/edit`} className="btn-ghost">
               Edit
             </Link>
