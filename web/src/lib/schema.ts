@@ -1122,6 +1122,19 @@ create index on supply_agreement (next_due);
 create index on sourcing_request (purchase_method)
 `;
 
+// Products you think might sell ("potential") are kept apart from products customers asked for ("requested").
+const PRODUCT_STAGE = `
+alter table product add column stage text not null default 'requested';
+alter table product add column potential_reason text;
+alter table product add column seen_where text;
+alter table product add column reference_link text;
+alter table product add column est_cost double precision;
+alter table product add column est_cost_currency text;
+alter table product add column est_sell_price double precision;
+alter table product add column requested_at timestamptz;
+create index on product (stage)
+`;
+
 export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: "001_init", sql: INIT },
   { id: "002_seed_categories", sql: SEED_CATEGORIES },
@@ -1130,4 +1143,5 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: "005_sourcing_orders", sql: SOURCING_ORDERS },
   { id: "006_lists_classification", sql: LISTS_CLASSIFICATION },
   { id: "007_purchase_methods", sql: PURCHASE_METHODS },
+  { id: "008_product_stage", sql: PRODUCT_STAGE },
 ];

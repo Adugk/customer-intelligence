@@ -80,6 +80,8 @@ export async function createRequest(fd: FormData) {
   if (!productId && requirementId) productId = (await one("select product_id from product_requirement where id = $1", [requirementId]))?.product_id ?? null;
   // Add as you go: a product not in the list yet is added to it (or matched by its exact name).
   if (!productId) productId = await findOrAddProduct(f.description!, f.unit);
+  // A potential product that a customer now asks for becomes Requested.
+  await q("update product set stage = 'requested', requested_at = now(), updated_at = now() where id = $1 and stage = 'potential'", [productId]);
   const m = await methodFields(fd, bid);
   const gaps = requestReadyGaps(f);
   const status = gaps.length ? (f.use_type === "unsure" || !f.needed_by ? "needs_details" : "new") : "ready";
