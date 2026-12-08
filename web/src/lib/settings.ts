@@ -29,3 +29,4 @@ export async function getScoreBands(): Promise<ScoreBands> {
   const ok = (n: unknown) => typeof n === "number" && Number.isFinite(n) && n > 0;
   return ok(b.b1) && ok(b.b2) && ok(b.b3) ? (b as ScoreBands) : DEFAULT_SCORE_BANDS;
 }
+export const WIPE_PHRASE = "DELETE EVERYTHING";

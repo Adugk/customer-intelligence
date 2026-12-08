@@ -1,12 +1,51 @@
 "use server";
 
+import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "../auth";
-import { one, q } from "../db";
+import { clearFailedLogins, loginBlocked, recordFailedLogin, requireUser } from "../auth";
+import { one, q, tx } from "../db";
 import { num, str } from "../forms";
-import { setSetting } from "../settings";
+import { setSetting, WIPE_PHRASE } from "../settings";
 import { hashRecoveryCode, newRecoveryCodes, newSecret, verifyCode } from "../totp";
+
+// ---------- start fresh: delete all business data ----------
+
+/** Tables kept by "Start fresh": the login, sessions, settings and the editable lists. Everything else is business data. */
+const KEEP_TABLES = ["app_user", "user_session", "app_setting", "list_option", "product_category", "tag", "schema_migrations"];
+
+
+/**
+ * Deletes every customer, supplier, product, request, quote, order, payment and conversation, and restarts the record codes at 0001.
+ * Protected three ways: the owner's password, the typed phrase, and (if two-step sign-in is on) a 6-digit code.
+ * Wrong passwords count toward the same 5-tries-then-wait-15-minutes lock as sign-in.
+ */
+export async function startFresh(fd: FormData) {
+  const user = await requireUser();
+  const key = `wipe:${user.id}`;
+  const fail = (m: string): never => redirect(`/settings?wipe_error=${encodeURIComponent(m)}#start-fresh`);
+  if (loginBlocked(key)) fail("Too many wrong passwords. Wait 15 minutes and try again.");
+  if ((str(fd, "phrase", 40) ?? "") !== WIPE_PHRASE) fail(`Please type ${WIPE_PHRASE} exactly, in capital letters.`);
+  const u = await one("select password_hash, totp_enabled, totp_secret from app_user where id = $1", [user.id]);
+  const ok = u ? await bcrypt.compare(str(fd, "password", 200) ?? "", u.password_hash) : false;
+  if (!ok) {
+    recordFailedLogin(key);
+    fail("That password is wrong. Nothing was deleted.");
+  }
+  if (u!.totp_enabled && verifyCode(u!.totp_secret, str(fd, "code", 12) ?? "") == null) {
+    recordFailedLogin(key);
+    fail("That 6-digit code didn't work. Nothing was deleted.");
+  }
+  clearFailedLogins(key);
+  const tables = (await q("select tablename from pg_tables where schemaname = 'public'")).map((r) => r.tablename as string).filter((t) => !KEEP_TABLES.includes(t));
+  const seqs = (await q("select sequencename from pg_sequences where schemaname = 'public' and sequencename like '%_code_seq'")).map((r) => r.sequencename as string);
+  await tx(async (run) => {
+    if (tables.length) await run(`truncate table ${tables.map((t) => `"${t}"`).join(", ")} cascade`);
+    for (const s of seqs) await run(`alter sequence "${s}" restart with 1`);
+  });
+  revalidatePath("/", "layout");
+  redirect("/settings?fresh=1");
+}
 
 export async function setSimpleMode(fd: FormData) {
   await requireUser();

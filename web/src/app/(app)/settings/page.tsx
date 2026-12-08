@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Card, Chip, ErrorNote, Field, NumberInput, PageHeader, Submit } from "@/components/ui";
+import { Card, Chip, Details, ErrorNote, Field, NumberInput, PageHeader, Submit } from "@/components/ui";
 import { CodeForm } from "@/components/two-step-forms";
-import { newBackupCodes, saveScoreBands, setSimpleMode, startTwoStep, turnOffTwoStep } from "@/lib/actions/settings";
+import { newBackupCodes, saveScoreBands, setSimpleMode, startFresh, startTwoStep, turnOffTwoStep } from "@/lib/actions/settings";
 import { requireUser } from "@/lib/auth";
 import { scoreAllActiveRequirements } from "@/lib/data";
 import { one } from "@/lib/db";
 import { fmtNum } from "@/lib/format";
 import { monthlyDemand } from "@/lib/scoring";
-import { getScoreBands, getSimpleMode } from "@/lib/settings";
+import { getScoreBands, getSimpleMode, WIPE_PHRASE } from "@/lib/settings";
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const sp = await searchParams;
@@ -31,6 +31,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     <div className="max-w-3xl space-y-4">
       <PageHeader title="Settings" />
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />
+      {sp.fresh && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">All data was deleted. You are starting fresh.</p>}
       {sp.saved && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Saved.</p>}
       {sp.off && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">Two-step sign-in is now off.</p>}
 
@@ -119,6 +120,35 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </p>
           <Submit>Save money levels</Submit>
         </form>
+      </Card>
+
+      <Card title="Start fresh (delete all data)" id="start-fresh">
+        <p className="mb-2 text-sm text-muted">
+          Deletes every customer, prospect, supplier, product, request, quote, order, payment, cost, conversation and follow-up. Record codes start again at 0001.
+          Your sign-in, your lists and categories and your settings are kept.
+        </p>
+        <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">
+          This cannot be undone. Download a full backup first (above).
+        </p>
+        <ErrorNote message={typeof sp.wipe_error === "string" ? sp.wipe_error : null} />
+        <Details summary="I understand — show the delete form">
+          <form action={startFresh} className="space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={`Type ${WIPE_PHRASE} *`}>
+                <input className="inp" name="phrase" required autoComplete="off" />
+              </Field>
+              <Field label="Your password *">
+                <input className="inp" name="password" type="password" required autoComplete="current-password" />
+              </Field>
+              {u?.totp_enabled && (
+                <Field label="6-digit code from your authenticator app *">
+                  <input className="inp" name="code" inputMode="numeric" required autoComplete="one-time-code" />
+                </Field>
+              )}
+            </div>
+            <button className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Delete all data</button>
+          </form>
+        </Details>
       </Card>
 
       <Card title="Older records">
