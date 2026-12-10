@@ -521,6 +521,7 @@ export function toneOf(code: string | null | undefined): Tone {
 
 export function label(code: string | null | undefined): string {
   if (code == null || code === "") return "—";
+  if (globalLabels[code]) return globalLabels[code];
   if (LABEL_OVERRIDES[code]) return LABEL_OVERRIDES[code];
   if (/^[A-Z]/.test(code)) return code;
   const s = code.replace(/_/g, " ");
@@ -529,4 +530,124 @@ export function label(code: string | null | undefined): string {
 
 export function isOneOf<T extends readonly string[]>(list: T, v: unknown): v is T[number] {
   return typeof v === "string" && (list as readonly string[]).includes(v);
+}
+
+// ---------- owner-editable choices ----------
+// Descriptive dropdowns the owner can add to, rename and hide (Settings → Lists, or "+ Add" inside any form).
+// Statuses and stages are not here: the app's logic depends on their exact codes.
+// Changes live in list_option with list_key "opt.<key>"; codes never change, so old records stay valid.
+
+export const EDITABLE_OPT = {
+  acquisitionSource: "How we found the customer",
+  subCity: "Sub-cities",
+  areaSuggestions: "Areas (suggestions)",
+  businessType: "Kinds of business",
+  decisionRoles: "Roles in buying",
+  channel: "Ways to contact customers",
+  interactionChannel: "How a conversation happened",
+  purpose: "Reasons for a conversation",
+  followUpAction: "Follow-up actions",
+  language: "Languages",
+  contactPermission: "Contact permission",
+  salesChannels: "Where customers sell",
+  pricePositioning: "Customer price level",
+  sourceType: "Where customers buy now",
+  restockTrigger: "What makes customers restock",
+  paymentMethods: "How customers pay their suppliers",
+  goodsReceipt: "How customers receive goods",
+  constraints: "Customers' buying problems",
+  problemCategory: "Problem types",
+  conditionType: "Buying condition types",
+  stockoutConsequences: "What happens when stock runs out",
+  notAFitReason: "Reasons a customer is not a fit",
+  notPursuingReason: "Reasons we stopped on a product",
+  lostReason: "Reasons a deal was lost",
+  unit: "Units",
+  supplierType: "Supplier types",
+  supplierCountry: "Supplier countries",
+  supplierContactRole: "Supplier contact roles",
+  supplierChannel: "Ways to contact suppliers",
+  supplierPurpose: "Reasons for supplier contact",
+  strengths: "Supplier strengths",
+  priceSource: "Where a price came from",
+  paymentMethod: "Payment methods",
+  expenseCategory: "Cost types",
+} as const satisfies Partial<Record<keyof typeof OPT, string>>;
+export type EditableKey = keyof typeof EDITABLE_OPT;
+export const EDITABLE_KEYS = Object.keys(EDITABLE_OPT) as EditableKey[];
+
+/** One saved change: a new choice (custom) or a renamed/hidden built-in one. */
+export type CustomOption = { key: string; code: string; label: string; hidden: boolean; sort: number };
+
+const optRecord = OPT as unknown as Record<string, string[]>;
+const BASE: Record<string, string[]> = Object.fromEntries(EDITABLE_KEYS.map((k) => [k, [...optRecord[k]]]));
+const KEY_BY_ARRAY = new Map<readonly string[], EditableKey>(EDITABLE_KEYS.map((k) => [optRecord[k], k]));
+// Codes used by only one list can be renamed everywhere; shared codes ("other", "call"…) only in that list's dropdown.
+const CODE_COUNT: Record<string, number> = {};
+for (const arr of Object.values(optRecord)) for (const c of arr) CODE_COUNT[c] = (CODE_COUNT[c] ?? 0) + 1;
+
+let listLabels: Record<string, Record<string, string>> = {};
+let globalLabels: Record<string, string> = {};
+let hiddenCodes: Record<string, Set<string>> = {};
+let customCodes: Record<string, Set<string>> = {};
+let lastApplied: CustomOption[] = [];
+
+/** Rebuilds the editable OPT lists from saved changes. The arrays are changed in place so every form sees them. */
+export function applyCustomOptions(rows: CustomOption[]) {
+  lastApplied = rows;
+  listLabels = {};
+  globalLabels = {};
+  hiddenCodes = {};
+  customCodes = {};
+  for (const k of EDITABLE_KEYS) {
+    const base = BASE[k];
+    const mine = rows.filter((r) => r.key === k);
+    const added = mine.filter((r) => !base.includes(r.code)).sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+    const otherAt = base.indexOf("other");
+    const next = otherAt >= 0 ? [...base.slice(0, otherAt), ...added.map((r) => r.code), ...base.slice(otherAt)] : [...base, ...added.map((r) => r.code)];
+    optRecord[k].splice(0, optRecord[k].length, ...next);
+    listLabels[k] = {};
+    hiddenCodes[k] = new Set();
+    customCodes[k] = new Set(added.map((r) => r.code));
+    for (const r of mine) {
+      listLabels[k][r.code] = r.label;
+      if (r.hidden) hiddenCodes[k].add(r.code);
+      if (!base.includes(r.code) || CODE_COUNT[r.code] === 1) globalLabels[r.code] = r.label;
+    }
+  }
+}
+
+/** The saved changes currently applied (sent to the browser so client-side forms match). */
+export function appliedCustomOptions(): CustomOption[] {
+  return lastApplied;
+}
+
+/** Which editable list an OPT array is, if any. */
+export function editableKeyOf(list: readonly string[]): EditableKey | null {
+  return KEY_BY_ARRAY.get(list) ?? null;
+}
+
+/** Lists like sub-cities and countries store the name itself, not a code. */
+export function usesTextCodes(key: EditableKey): boolean {
+  return BASE[key].every((c) => /^[A-Z]/.test(c));
+}
+
+export function isBuiltIn(key: EditableKey, code: string): boolean {
+  return BASE[key].includes(code);
+}
+
+/** Label of a choice inside one list (respects renames of shared codes). */
+export function optLabel(key: EditableKey | null, code: string): string {
+  return (key && listLabels[key]?.[code]) || label(code);
+}
+
+/** Choices to show in a form: hidden ones are left out unless the record already uses them. */
+export function visibleChoices(key: EditableKey, current?: unknown): { code: string; label: string }[] {
+  const cur = new Set(Array.isArray(current) ? (current as string[]) : current == null ? [] : [String(current)]);
+  return optRecord[key].filter((c) => !hiddenCodes[key]?.has(c) || cur.has(c)).map((c) => ({ code: c, label: optLabel(key, c) }));
+}
+
+/** Every choice of one list for the management page, with its state. */
+export function manageChoices(key: EditableKey): { code: string; label: string; hidden: boolean; custom: boolean }[] {
+  return optRecord[key].map((c) => ({ code: c, label: optLabel(key, c), hidden: !!hiddenCodes[key]?.has(c), custom: !!customCodes[key]?.has(c) }));
 }

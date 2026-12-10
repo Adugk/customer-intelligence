@@ -5,22 +5,11 @@ import Link from "next/link";
 import { findDuplicates, quickCapture } from "@/lib/actions/customers";
 import { InterestChecks, ListChecks } from "@/components/list-fields";
 import type { ListItem } from "@/lib/list-utils";
-import { label, OPT } from "@/lib/options";
+import { visibleChoices } from "@/lib/options";
+import { OptSelect } from "@/components/opt-fields";
 import { MoreFields } from "@/components/ui";
 
 type Dup = { id: string; code: string; trading_name: string; reason: string };
-
-function Opt({ list }: { list: readonly string[] }) {
-  return (
-    <>
-      {list.map((o) => (
-        <option key={o} value={o}>
-          {label(o)}
-        </option>
-      ))}
-    </>
-  );
-}
 
 export function QuickCaptureForm({ categories, defaultFollowUp, sectors, customerTypes }: { categories: { id: string; name: string }[]; defaultFollowUp: string; sectors: ListItem[]; customerTypes: ListItem[] }) {
   const [state, action, pending] = useActionState(quickCapture, undefined);
@@ -128,9 +117,7 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
         <MoreFields summary={individual ? "More about them (optional)" : "More about the business (optional)"}>
           <label className="block">
             <span className="lbl">How did we find them?</span>
-            <select name="acquisition_source" className="inp" defaultValue="cold_visit">
-              <Opt list={OPT.acquisitionSource} />
-            </select>
+            <OptSelect name="acquisition_source" listKey="acquisitionSource" choices={visibleChoices("acquisitionSource")} defaultValue="cold_visit" blank={false} />
           </label>
           {!individual && (
           <fieldset>
@@ -169,17 +156,14 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
             <span className="lbl">Area</span>
             <input name="area" list="areas" className="inp" placeholder="e.g. Merkato" />
             <datalist id="areas">
-              {OPT.areaSuggestions.map((a) => (
-                <option key={a} value={a} />
+              {visibleChoices("areaSuggestions").map((a) => (
+                <option key={a.code} value={a.label} />
               ))}
             </datalist>
           </label>
           <label className="block">
             <span className="lbl">Sub-city</span>
-            <select name="sub_city" className="inp" defaultValue="">
-              <option value="">— Select —</option>
-              <Opt list={OPT.subCity} />
-            </select>
+            <OptSelect name="sub_city" listKey="subCity" choices={visibleChoices("subCity")} defaultValue="" />
           </label>
         </div>
         <MoreFields summary="Directions and map location (optional)" open={!!gps}>
@@ -241,9 +225,7 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
           )}
           <label className="block">
             <span className="lbl">May we follow up?</span>
-            <select name="contact_permission" className="inp" defaultValue="allowed_all">
-              <Opt list={OPT.contactPermission} />
-            </select>
+            <OptSelect name="contact_permission" listKey="contactPermission" choices={visibleChoices("contactPermission")} defaultValue="allowed_all" blank={false} />
           </label>
         </div>
         </MoreFields>
@@ -290,18 +272,14 @@ export function QuickCaptureForm({ categories, defaultFollowUp, sectors, custome
           </label>
           <label className="block">
             <span className="lbl">How</span>
-            <select name="follow_up_action" className="inp" defaultValue="call">
-              <Opt list={OPT.followUpAction} />
-            </select>
+            <OptSelect name="follow_up_action" listKey="followUpAction" choices={visibleChoices("followUpAction")} defaultValue="call" blank={false} />
           </label>
         </div>
         <MoreFields summary="How you talked today, and what the follow-up is for (optional)">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className="lbl">Today you talked by</span>
-            <select name="channel" className="inp" defaultValue="visit">
-              <Opt list={OPT.interactionChannel} />
-            </select>
+            <OptSelect name="channel" listKey="interactionChannel" choices={visibleChoices("interactionChannel")} defaultValue="visit" blank={false} />
           </label>
           <label className="block">
             <span className="lbl">Follow-up is for</span>

@@ -3,15 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "../auth";
-import { q, tx } from "../db";
+import { q, reloadCustomOptions, tx } from "../db";
 import { str, uuid } from "../forms";
-import { addOption, LIST_KEYS, type ListKey } from "../lists";
+import { addOption, LIST_KEYS, slugify, type ListKey } from "../lists";
+import { EDITABLE_OPT, isBuiltIn, manageChoices, usesTextCodes, type EditableKey } from "../options";
 
 const PATH = "/settings/lists";
 
 function go(error?: string, anchor?: string): never {
   revalidatePath(PATH);
-  redirect(`${PATH}${error ? `?error=${encodeURIComponent(error)}` : ""}${anchor ? `#${anchor}` : ""}`);
+  const params = new URLSearchParams();
+  if (error) params.set("error", error);
+  if (anchor?.startsWith("opt-")) params.set("open", anchor.slice(4));
+  const qs = params.toString();
+  redirect(`${PATH}${qs ? `?${qs}` : ""}${anchor ? `#${anchor}` : ""}`);
 }
 
 function keyOf(fd: FormData): ListKey {
@@ -117,4 +122,84 @@ export async function mergeCategory(fd: FormData) {
     await run("delete from product_category where id = $1", [from]);
   });
   go(undefined, "categories");
+}
+
+// ---------- other dropdown choices (lib/options.ts EDITABLE_OPT) ----------
+
+function optKeyOf(fd: FormData): EditableKey {
+  const k = str(fd, "opt_key");
+  if (!k || !(k in EDITABLE_OPT)) go("Unknown list.");
+  return k as EditableKey;
+}
+
+async function insertChoice(key: EditableKey, text: string): Promise<{ code: string; label: string }> {
+  const existing = manageChoices(key).find((c) => c.label.toLowerCase() === text.toLowerCase());
+  if (existing) {
+    if (existing.hidden) await q("update list_option set archived_at = null where list_key = $1 and code = $2", [`opt.${key}`, existing.code]);
+    return { code: existing.code, label: existing.label };
+  }
+  const base = usesTextCodes(key) ? text.slice(0, 50) : `c_${slugify(text) || "choice"}`.slice(0, 50);
+  let code = base;
+  for (let i = 2; (await q("select 1 from list_option where list_key = $1 and code = $2", [`opt.${key}`, code])).length || isBuiltIn(key, code); i++) code = usesTextCodes(key) ? `${base} ${i}` : `${base}_${i}`;
+  const n = (await q("select coalesce(max(sort_order), 0) + 1 as n from list_option where list_key = $1", [`opt.${key}`]))[0].n;
+  await q("insert into list_option (list_key, code, label, sort_order) values ($1,$2,$3,$4)", [`opt.${key}`, code, text, n]);
+  return { code, label: text };
+}
+
+/** Called from "+ Add" inside a form: adds a choice and returns it so the form can select it straight away. */
+export async function addChoiceInline(key: string, labelText: string): Promise<{ code: string; label: string } | { error: string }> {
+  await requireUser();
+  if (!(key in EDITABLE_OPT)) return { error: "This list can't be changed." };
+  const text = labelText.trim().replace(/\s+/g, " ").slice(0, 80);
+  if (!text) return { error: "Please type a name." };
+  const added = await insertChoice(key as EditableKey, text);
+  await reloadCustomOptions();
+  revalidatePath("/", "layout");
+  return added;
+}
+
+export async function addOptChoice(fd: FormData) {
+  await requireUser();
+  const key = optKeyOf(fd);
+  const text = str(fd, "label", 80);
+  if (!text) go("Please type a name.", `opt-${key}`);
+  if (manageChoices(key).some((c) => !c.hidden && c.label.toLowerCase() === text!.toLowerCase())) go(`"${text}" is already in the list.`, `opt-${key}`);
+  await insertChoice(key, text!);
+  await reloadCustomOptions();
+  revalidatePath("/", "layout");
+  go(undefined, `opt-${key}`);
+}
+
+export async function renameOptChoice(fd: FormData) {
+  await requireUser();
+  const key = optKeyOf(fd);
+  const code = str(fd, "code", 60);
+  const text = str(fd, "label", 80);
+  if (!code || !text || !manageChoices(key).some((c) => c.code === code)) go("Please type a name.", `opt-${key}`);
+  if (manageChoices(key).some((c) => c.code !== code && c.label.toLowerCase() === text!.toLowerCase())) go(`"${text}" is already in the list.`, `opt-${key}`);
+  await q(
+    `insert into list_option (list_key, code, label) values ($1,$2,$3)
+     on conflict (list_key, code) do update set label = excluded.label`,
+    [`opt.${key}`, code, text],
+  );
+  await reloadCustomOptions();
+  revalidatePath("/", "layout");
+  go(undefined, `opt-${key}`);
+}
+
+export async function toggleOptChoice(fd: FormData) {
+  await requireUser();
+  const key = optKeyOf(fd);
+  const code = str(fd, "code", 60);
+  const item = manageChoices(key).find((c) => c.code === code);
+  if (!item) go("That choice no longer exists.", `opt-${key}`);
+  if (manageChoices(key).filter((c) => !c.hidden).length <= 1 && !item!.hidden) go("A list needs at least one choice.", `opt-${key}`);
+  await q(
+    `insert into list_option (list_key, code, label, archived_at) values ($1,$2,$3, now())
+     on conflict (list_key, code) do update set archived_at = case when list_option.archived_at is null then now() else null end`,
+    [`opt.${key}`, code, item!.label],
+  );
+  await reloadCustomOptions();
+  revalidatePath("/", "layout");
+  go(undefined, `opt-${key}`);
 }

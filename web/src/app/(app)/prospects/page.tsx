@@ -7,7 +7,7 @@ import { q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { addDays, displayPhone, fmtDate, todayISO } from "@/lib/format";
 import { codesOf, getList, labelsOf } from "@/lib/lists";
-import { isOneOf, label, OPT } from "@/lib/options";
+import { isOneOf, label, OPT, visibleChoices } from "@/lib/options";
 
 const VIEWS = {
   approach: { label: "To approach", stages: ["prospect"], help: "Not contacted yet." },
@@ -112,9 +112,7 @@ export default async function ProspectsPage({ searchParams }: PageProps<"/prospe
               </Field>
             </div>
             <datalist id="areas">
-              {OPT.areaSuggestions.map((a) => (
-                <option key={a} value={a} />
-              ))}
+              {visibleChoices("areaSuggestions").map((a) => <option key={a.code} value={a.label} />)}
             </datalist>
             <Field label="Business sector">
               <ListChecks name="sectors" list={sectorList} />

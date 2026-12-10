@@ -5,7 +5,7 @@ import { one, q } from "@/lib/db";
 import { isUuid } from "@/lib/forms";
 import { ListChecks } from "@/components/list-fields";
 import { getList } from "@/lib/lists";
-import { OPT } from "@/lib/options";
+import { OPT, visibleChoices } from "@/lib/options";
 
 export default async function EditSupplierPage({ params, searchParams }: PageProps<"/suppliers/[id]/edit">) {
   const { id } = await params;
@@ -62,9 +62,7 @@ export default async function EditSupplierPage({ params, searchParams }: PagePro
             </Field>
           </div>
           <datalist id="countries">
-            {OPT.supplierCountry.map((c) => (
-              <option key={c} value={c} />
-            ))}
+            {visibleChoices("supplierCountry").map((c) => <option key={c.code} value={c.label} />)}
           </datalist>
         </Card>
 

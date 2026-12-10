@@ -5,6 +5,7 @@
 // Both run the same SQL, so switching to the online database only needs DATABASE_URL.
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import { applyCustomOptions } from "./options";
 import { MIGRATIONS } from "./schema";
 
 export type Row = Record<string, any>;
@@ -103,7 +104,33 @@ export function getDb(): Promise<Db> {
 }
 
 export async function q(text: string, params: unknown[] = []): Promise<Row[]> {
-  return (await getDb()).query(text, params);
+  const db = await getDb();
+  await loadCustomOptions(db);
+  return db.query(text, params);
+}
+
+// Owner-edited dropdown choices (lib/options.ts EDITABLE_OPT) are kept in memory and refreshed every
+// couple of seconds, so every form and every check sees new choices without a restart.
+let customLoadedAt = 0;
+let customLoading: Promise<void> | null = null;
+async function loadCustomOptions(db: Db, force = false) {
+  if (!force && Date.now() - customLoadedAt < 2000) return;
+  customLoading ??= (async () => {
+    try {
+      const rows = await db.query(
+        "select substr(list_key, 5) as key, code, label, archived_at is not null as hidden, sort_order from list_option where list_key like 'opt.%'",
+      );
+      applyCustomOptions(rows.map((r) => ({ key: r.key, code: r.code, label: r.label, hidden: !!r.hidden, sort: Number(r.sort_order) || 0 })));
+      customLoadedAt = Date.now();
+    } finally {
+      customLoading = null;
+    }
+  })();
+  await customLoading;
+}
+/** Reloads the choices now (after the owner changed them). */
+export async function reloadCustomOptions() {
+  await loadCustomOptions(await getDb(), true);
 }
 
 export async function one(text: string, params: unknown[] = []): Promise<Row | undefined> {

@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { daysBetween, fmtDate, todayISO, toISODate } from "@/lib/format";
 import { EcDateInput } from "./date-input";
-import { BASIS, BASIS_META, label, SEVERITY_HELP, toneOf } from "@/lib/options";
+import { BASIS, BASIS_META, editableKeyOf, label, SEVERITY_HELP, toneOf, visibleChoices } from "@/lib/options";
+import { OptChecks, OptSelect } from "./opt-fields";
 
 export function PageHeader({ title, subtitle, actions, back }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
@@ -147,6 +148,11 @@ export function Area({ name, defaultValue, placeholder, rows = 3, required }: { 
 }
 
 export function Select({ name, options, defaultValue, blank = "— Select —", required, labels }: { name: string; options: readonly string[]; defaultValue?: unknown; blank?: string | false; required?: boolean; labels?: Record<string, string> }) {
+  const key = editableKeyOf(options);
+  if (key) {
+    const choices = visibleChoices(key, defaultValue).map((c) => ({ code: c.code, label: labels?.[c.code] ?? c.label }));
+    return <OptSelect name={name} listKey={key} choices={choices} defaultValue={defaultValue == null ? "" : String(defaultValue)} blank={blank} required={required} />;
+  }
   return (
     <select className="inp" name={name} defaultValue={defaultValue == null ? "" : String(defaultValue)} required={required}>
       {blank !== false && <option value="">{blank}</option>}
@@ -164,6 +170,8 @@ export function SeveritySelect({ name, defaultValue }: { name: string; defaultVa
 }
 
 export function Checks({ name, options, values }: { name: string; options: readonly string[]; values?: unknown }) {
+  const key = editableKeyOf(options);
+  if (key) return <OptChecks name={name} listKey={key} choices={visibleChoices(key, values)} values={Array.isArray(values) ? (values as string[]) : []} />;
   const set = new Set(Array.isArray(values) ? (values as string[]) : []);
   return (
     <div className="flex flex-wrap gap-2">

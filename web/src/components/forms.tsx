@@ -2,7 +2,7 @@
 import type { Row } from "@/lib/db";
 import { addFollowUp } from "@/lib/actions/activity";
 import { saveBranch, saveCondition, saveContact, savePurchasingProfile, saveProblem, saveSource } from "@/lib/actions/customers";
-import { AUTHORITY_LABELS, BASIS_META, label, OPT } from "@/lib/options";
+import { AUTHORITY_LABELS, BASIS_META, label, OPT, visibleChoices } from "@/lib/options";
 
 const BASIS_LABELS = Object.fromEntries(Object.entries(BASIS_META).map(([k, v]) => [k, v.label]));
 import { Area, BasisFields, Checks, DateInput, Field, NumberInput, Select, SeveritySelect, Submit, Text } from "./ui";
@@ -286,9 +286,7 @@ export function BranchForm({ businessId, b }: { businessId: string; b?: Row }) {
         </Field>
       </div>
       <datalist id="areas">
-        {OPT.areaSuggestions.map((a) => (
-          <option key={a} value={a} />
-        ))}
+        {visibleChoices("areaSuggestions").map((a) => <option key={a.code} value={a.label} />)}
       </datalist>
       <Field label="Directions">
         <Text name="directions" defaultValue={b?.directions} />

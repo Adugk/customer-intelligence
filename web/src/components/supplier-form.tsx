@@ -6,7 +6,8 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { createSupplier, findSupplierDuplicates } from "@/lib/actions/suppliers";
 import { ListChecks } from "@/components/list-fields";
 import type { ListItem } from "@/lib/list-utils";
-import { label, OPT } from "@/lib/options";
+import { OPT, visibleChoices } from "@/lib/options";
+import { OptSelect } from "@/components/opt-fields";
 
 type Dup = { id: string; code: string; display_name: string; reason: string };
 
@@ -56,23 +57,14 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="block">
             <span className="lbl">Type *</span>
-            <select name="supplier_type" required className="inp" defaultValue="">
-              <option value="" disabled>
-                — Select —
-              </option>
-              {OPT.supplierType.map((t) => (
-                <option key={t} value={t}>
-                  {label(t)}
-                </option>
-              ))}
-            </select>
+            <OptSelect name="supplier_type" listKey="supplierType" choices={visibleChoices("supplierType")} required />
           </label>
           <label className="block">
             <span className="lbl">Country *</span>
             <input name="country" required className="inp" list="countries" defaultValue="United Arab Emirates" />
             <datalist id="countries">
-              {OPT.supplierCountry.map((c) => (
-                <option key={c} value={c} />
+              {visibleChoices("supplierCountry").map((c) => (
+                <option key={c.code} value={c.label} />
               ))}
             </datalist>
           </label>
@@ -135,13 +127,7 @@ export function NewSupplierForm({ sectors }: { sectors: ListItem[] }) {
           </label>
           <label className="block">
             <span className="lbl">Today you talked by</span>
-            <select name="channel" className="inp" defaultValue="call">
-              {OPT.supplierChannel.map((c) => (
-                <option key={c} value={c}>
-                  {label(c)}
-                </option>
-              ))}
-            </select>
+            <OptSelect name="channel" listKey="supplierChannel" choices={visibleChoices("supplierChannel")} defaultValue="call" blank={false} />
           </label>
         </div>
         <label className="block">

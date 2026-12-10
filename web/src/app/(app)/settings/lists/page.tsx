@@ -1,5 +1,6 @@
 import { Card, Details, ErrorNote, PageHeader } from "@/components/ui";
-import { addCategory, addListOption, mergeCategory, moveListOption, renameCategory, renameListOption, toggleListOption } from "@/lib/actions/lists";
+import { addCategory, addListOption, addOptChoice, mergeCategory, moveListOption, renameCategory, renameListOption, renameOptChoice, toggleListOption, toggleOptChoice } from "@/lib/actions/lists";
+import { EDITABLE_KEYS, EDITABLE_OPT, manageChoices } from "@/lib/options";
 import { q } from "@/lib/db";
 import { getList, LIST_KEYS, type ListKey } from "@/lib/lists";
 
@@ -26,6 +27,7 @@ async function usage(key: ListKey): Promise<Record<string, number>> {
 
 export default async function ListsPage({ searchParams }: PageProps<"/settings/lists">) {
   const sp = await searchParams;
+  const openKey = typeof sp.open === "string" ? sp.open : null;
   const keys = Object.keys(LIST_KEYS) as ListKey[];
   const lists = await Promise.all(keys.map(async (k) => ({ key: k, items: await getList(k), used: await usage(k) })));
   const cats = await q(
@@ -102,6 +104,55 @@ export default async function ListsPage({ searchParams }: PageProps<"/settings/l
           </Card>
         </section>
       ))}
+
+      <Card title="Other choices in forms">
+        <p className="mb-3 text-sm text-muted">
+          Every other list of choices you pick from in forms. Open one to add, rename or hide choices. You can also add a choice straight from any form with
+          “+ Add a new choice”. Statuses and stages (like order status) are fixed because the app works with them.
+        </p>
+        <div className="space-y-2">
+          {EDITABLE_KEYS.map((key) => {
+            const items = manageChoices(key);
+            return (
+              <section id={`opt-${key}`} key={key} className="scroll-mt-20">
+                <Details summary={`${EDITABLE_OPT[key]} (${items.filter((i) => !i.hidden).length})`} open={openKey === key}>
+                  <div className="px-4 pb-4">
+                    <ul className="divide-y divide-line">
+                      {items.map((o) => (
+                        <li key={o.code} className={`flex flex-wrap items-center gap-2 py-2 text-sm ${o.hidden ? "text-muted" : ""}`}>
+                          <span className="min-w-0 flex-1">
+                            {o.label}
+                            {o.hidden && " (hidden)"}
+                            {o.custom && <span className="ml-2 text-xs text-muted">added by you</span>}
+                          </span>
+                          <Details summary="Change">
+                            <form action={renameOptChoice} className="mt-2 flex gap-2 px-4">
+                              <input type="hidden" name="opt_key" value={key} />
+                              <input type="hidden" name="code" value={o.code} />
+                              <input className="inp" name="label" defaultValue={o.label} required maxLength={80} aria-label="Name" />
+                              <button className="btn-primary shrink-0">Save</button>
+                            </form>
+                            <form action={toggleOptChoice} className="mt-2 px-4 pb-3">
+                              <input type="hidden" name="opt_key" value={key} />
+                              <input type="hidden" name="code" value={o.code} />
+                              <button className="text-xs text-brand">{o.hidden ? "Show again in forms" : "Hide from forms (old records keep it)"}</button>
+                            </form>
+                          </Details>
+                        </li>
+                      ))}
+                    </ul>
+                    <form action={addOptChoice} className="mt-3 flex gap-2">
+                      <input type="hidden" name="opt_key" value={key} />
+                      <input className="inp" name="label" placeholder="New choice" required maxLength={80} aria-label={`New choice for ${EDITABLE_OPT[key]}`} />
+                      <button className="btn-primary shrink-0">Add</button>
+                    </form>
+                  </div>
+                </Details>
+              </section>
+            );
+          })}
+        </div>
+      </Card>
 
       <section id="categories">
         <Card title="Product categories">
