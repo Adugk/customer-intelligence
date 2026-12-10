@@ -1,3 +1,5 @@
+import { PhotoStrip } from "@/components/photos";
+import { photosFor } from "@/lib/photos";
 import Link from "next/link";
 import { Area, Card, Details, Empty, ErrorNote, Field, NumberInput, PageHeader, Select, Submit, Tabs, Text } from "@/components/ui";
 import { markRequested, saveProduct } from "@/lib/actions/products";
@@ -19,6 +21,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
     q("select c.id, c.name, p.name as parent from product_category c left join product_category p on p.id = c.parent_id order by coalesce(p.sort_order, c.sort_order), (c.parent_id is not null), c.sort_order"),
   ]);
   const products = all.filter((p) => (p.stage ?? "requested") === tab);
+  const photoMap = await photosFor("product", products.map((p) => p.id as string));
   const count = (s: string) => all.filter((p) => (p.stage ?? "requested") === s).length;
   const potential = tab === "potential";
   return (
@@ -79,7 +82,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                   {p.est_cost != null && <Info label="Rough cost in Dubai">{`${fmtNum(p.est_cost)} ${p.est_cost_currency ?? ""}`}</Info>}
                   {p.est_sell_price != null && <Info label="Could sell for here">{`${fmtNum(p.est_sell_price)} ETB`}</Info>}
                   {p.reference_link && (
-                    <Info label="Photo or link">
+                    <Info label="Web link">
                       <a href={p.reference_link} target="_blank" rel="noreferrer" className="break-all text-brand">
                         Open
                       </a>
@@ -87,6 +90,9 @@ export default async function ProductsPage({ searchParams }: PageProps<"/product
                   )}
                 </dl>
               )}
+              <div className="mt-2">
+                <PhotoStrip entity="product" id={p.id} path="/products" photos={photoMap[p.id] ?? []} />
+              </div>
               {p.key_specifications && <pre className="mt-2 font-sans text-sm whitespace-pre-wrap text-muted">{p.key_specifications}</pre>}
               <div className="mt-2 flex flex-wrap items-start gap-2">
                 <Details summary="Edit">
@@ -133,7 +139,7 @@ function ProductForm({ categories, p, stage }: { categories: Row[]; p?: Row; sta
           <Field label="Where did you see it?" hint="A shop, market, TikTok…">
             <Text name="seen_where" defaultValue={p?.seen_where} />
           </Field>
-          <Field label="Photo or web link">
+          <Field label="Web link (shop page, TikTok…)">
             <Text name="reference_link" defaultValue={p?.reference_link} placeholder="https://…" />
           </Field>
           <Field label="Rough cost in Dubai (each)">

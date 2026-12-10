@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BranchForm, ConditionForm, ContactForm, FollowUpQuickForm, ProblemForm, PurchasingProfileForm, SourceForm } from "@/components/forms";
@@ -290,6 +291,9 @@ export default async function CustomerPage({ params, searchParams }: PageProps<"
               </div>
             </div>
           </Details>
+          </div>
+          <div className="mt-4">
+            <PhotoSection entity="business" id={id} path={`/customers/${id}`} hint="The shop front, its sign or business card — helps you find and recognise them." captionHint="e.g. Shop front" />
           </div>
         </>
       )}

@@ -13,6 +13,7 @@ const TABLES = [
   "exchange_rate", "sourcing_case", "sourcing_request", "request_status_history", "supplier_quote", "supplier_quote_line",
   "customer_quote", "customer_quote_line", "customer_order", "customer_order_line", "order_status_history", "purchase_order",
   "purchase_order_line", "purchase_allocation", "goods_receipt", "receipt_line", "payment", "expense", "expense_allocation",
+  "photo", // which photos exist and what they belong to; the picture files stay in file storage
 ];
 
 export async function GET() {

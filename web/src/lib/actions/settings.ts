@@ -1,5 +1,6 @@
 "use server";
 
+import { deleteAllPhotos } from "../storage";
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -43,6 +44,8 @@ export async function startFresh(fd: FormData) {
     if (tables.length) await run(`truncate table ${tables.map((t) => `"${t}"`).join(", ")} cascade`);
     for (const s of seqs) await run(`alter sequence "${s}" restart with 1`);
   });
+  // The photo files themselves live in file storage, not the database.
+  await deleteAllPhotos().catch((e) => console.error("start fresh: deleting photo files failed", e));
   revalidatePath("/", "layout");
   redirect("/settings?fresh=1");
 }

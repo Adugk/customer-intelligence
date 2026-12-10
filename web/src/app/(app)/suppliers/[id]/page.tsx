@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FollowUpRow } from "@/components/follow-up-row";
@@ -209,6 +210,9 @@ export default async function SupplierPage({ params, searchParams }: PageProps<"
               <p className="text-sm text-muted">No conversations recorded yet.</p>
             )}
           </Card>
+          <div className="md:col-span-2">
+            <PhotoSection entity="supplier" id={id} path={`/suppliers/${id}`} hint="Their shop, business card, catalogue or price list." captionHint="e.g. Business card" />
+          </div>
         </div>
       )}
 

@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, Chip, DateInput, Details, Empty, ErrorNote, Field, NumberInput, PageHeader, Select, StatusChip, Submit, Text } from "@/components/ui";
@@ -265,6 +266,8 @@ export default async function CasePage({ params, searchParams }: PageProps<"/cas
             </Details>
           </div>
         </Card>
+
+        <PhotoSection entity="sourcing_case" id={id} path={`/cases/${id}`} title="Photos from suppliers" hint="Pictures suppliers sent of the exact item, its label or their price list." captionHint="e.g. Al Noor — box label" />
 
         {c.chosen_quote_id && (
           <Card title="Next steps">

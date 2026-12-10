@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -190,6 +191,8 @@ export default async function RequestPage({ params, searchParams }: PageProps<"/
             </ul>
           </Card>
         )}
+
+        <PhotoSection entity="sourcing_request" id={id} path={`/requests/${id}`} hint="Photos the customer sent of what they want, the label, the old item, or a screenshot." captionHint="e.g. Photo the customer sent" />
 
         <Card title="History">
           <ul className="space-y-1 text-sm">

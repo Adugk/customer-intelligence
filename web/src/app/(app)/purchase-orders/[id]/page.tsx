@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExpenseForm, ExpenseList, PaymentForm, PaymentList } from "@/components/money-forms";
@@ -225,6 +226,8 @@ export default async function PurchaseOrderPage({ params, searchParams }: PagePr
             </div>
           )}
         </Card>
+
+        <PhotoSection entity="purchase_order" id={id} path={`/purchase-orders/${id}`} title="Photos and receipts" hint="Goods as they arrived (especially anything damaged or wrong), supplier payment slips and cost receipts." captionHint="e.g. Damaged box on arrival" />
 
         <Card title="Payments to the supplier">
           <PaymentList payments={payments} returnTo={`/purchase-orders/${id}`} />

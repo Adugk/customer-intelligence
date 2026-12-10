@@ -1,3 +1,4 @@
+import { PhotoSection } from "@/components/photos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExpenseForm, ExpenseList, PaymentForm, PaymentList } from "@/components/money-forms";
@@ -188,6 +189,8 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/or
             </div>
           )}
         </Card>
+
+        <PhotoSection entity="customer_order" id={id} path={`/orders/${id}`} title="Photos and receipts" hint="Payment slips, receipts and photos of the delivery." captionHint="e.g. Deposit bank slip" />
 
         <Card title="Costs" action={<span className="text-xs text-muted">Costs shared with other customers are recorded on the supplier order</span>}>
           <ExpenseList expenses={expenses} returnTo={`/orders/${id}`} />

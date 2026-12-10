@@ -124,7 +124,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Card title="Start fresh (delete all data)" id="start-fresh">
         <p className="mb-2 text-sm text-muted">
-          Deletes every customer, prospect, supplier, product, request, quote, order, payment, cost, conversation and follow-up. Record codes start again at 0001.
+          Deletes every customer, prospect, supplier, product, request, quote, order, payment, cost, conversation, follow-up and photo. Record codes start again at 0001.
           Your sign-in, your lists and categories and your settings are kept.
         </p>
         <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">

@@ -1135,6 +1135,26 @@ alter table product add column requested_at timestamptz;
 create index on product (stage)
 `;
 
+// Photos attached to any record (request, product, customer, supplier, order, supplier order, supplier search).
+// The picture itself is in file storage (Backblaze B2, or a local folder when developing); this row says where.
+const PHOTOS = `
+create table photo (
+  id uuid primary key default gen_random_uuid(),
+  entity_type text not null,
+  entity_id uuid not null,
+  storage_key text not null,
+  thumb_key text,
+  content_type text not null default 'image/jpeg',
+  size_bytes int,
+  width int,
+  height int,
+  caption text,
+  created_by uuid references app_user(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index on photo (entity_type, entity_id)
+`;
+
 export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: "001_init", sql: INIT },
   { id: "002_seed_categories", sql: SEED_CATEGORIES },
@@ -1144,4 +1164,5 @@ export const MIGRATIONS: { id: string; sql: string }[] = [
   { id: "006_lists_classification", sql: LISTS_CLASSIFICATION },
   { id: "007_purchase_methods", sql: PURCHASE_METHODS },
   { id: "008_product_stage", sql: PRODUCT_STAGE },
+  { id: "009_photos", sql: PHOTOS },
 ];
