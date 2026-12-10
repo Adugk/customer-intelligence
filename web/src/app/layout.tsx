@@ -8,7 +8,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Customer Intelligence",
+  title: "Docker",
   description: "Customers, suppliers and orders in one place",
 };
 

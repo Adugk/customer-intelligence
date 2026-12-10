@@ -9,6 +9,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+      <p className="mb-4 text-lg font-bold tracking-tight text-brand">Docker</p>
       <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
       <p className="mt-1 mb-6 text-sm text-muted">Customers, suppliers and orders in one place</p>
       <ErrorNote message={typeof sp.error === "string" ? sp.error : null} />

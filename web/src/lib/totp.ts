@@ -52,7 +52,7 @@ export function verifyCode(secret: string, code: string, now = Date.now()): numb
 }
 
 export function otpauthUrl(secret: string, account: string): string {
-  const issuer = "Customer Intelligence";
+  const issuer = "Docker";
   return `otpauth://totp/${encodeURIComponent(issuer)}:${encodeURIComponent(account)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&digits=6&period=30`;
 }
 

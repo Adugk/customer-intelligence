@@ -1,4 +1,4 @@
-# Customer Purchasing Intelligence — web app (v1)
+# Docker — web app (v1)
 
 Customer module for the demand-first sourcing business. Full design: [../docs/Customer-Module-Design.md](../docs/Customer-Module-Design.md).
 

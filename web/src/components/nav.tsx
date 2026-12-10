@@ -72,7 +72,7 @@ export function Sidebar({ logout, simple }: { logout: () => Promise<void>; simpl
   }, []);
   return (
     <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-line bg-surface px-3 py-5 nav:flex">
-      <div className="mb-5 px-2 text-sm font-semibold">Customer Intelligence</div>
+      <div className="mb-5 px-2 text-sm font-semibold">Docker</div>
       <details ref={menu} className="relative mb-4">
         <summary className="btn-primary w-full cursor-pointer list-none">+ New</summary>
         <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-lg border border-line bg-surface shadow-lg">

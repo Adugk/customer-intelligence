@@ -21,7 +21,7 @@ export async function GET() {
   for (const t of TABLES) data[t] = await q(`select * from ${t}`);
   const body = JSON.stringify(
     {
-      about: "Full backup of the Customer Intelligence app. Contains private customer and supplier information — store it safely.",
+      about: "Full backup of the Docker app. Contains private customer and supplier information — store it safely.",
       created_at: new Date().toISOString(),
       schema_migrations: (await q("select id from schema_migrations order by id")).map((r) => r.id),
       tables: data,
