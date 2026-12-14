@@ -1,5 +1,6 @@
 // Sample records: at least one example of every status, outcome and choice in the app.
-// - Everything is named "Sample – …", has its own codes (BUS-S01, ORD-S01…) so real numbering is not used up,
+// - Names look like real ones. What tells them apart is the "S" in their codes (BUS-S01, ORD-S01…), which also keeps
+//   real numbering from being used up. They say "made-up example" in the notes,
 //   and uses phone numbers that can't exist and @example.com addresses.
 // - The ids of the top records are kept in app_setting "samples", so removing them never touches real records.
 // - Statuses that the app works out itself (customer stage, order and supplier-order status) are built from the
@@ -8,8 +9,6 @@ import { randomUUID } from "node:crypto";
 import type { QueryFn } from "./db";
 import { addDays, todayISO } from "./format";
 import { OPT } from "./options";
-
-export const SAMPLE_PREFIX = "Sample – ";
 
 type Rec = Record<string, unknown> & { id: string };
 export type SampleIds = { business: string[]; supplier: string[]; product: string[]; sourcing_case: string[]; buying_group: string[]; exchange_rate: string[]; loaded_on: string };
@@ -63,12 +62,12 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   let phoneNo = 0;
   const phone = () => `+251000000${String(++phoneNo).padStart(3, "0")}`;
 
-  add("exchange_rate", { from_currency: "AED", to_currency: "ETB", rate: AED, rate_date: day(-400), source: "SAMPLE – not a real rate", created_at: at(-400) });
-  add("exchange_rate", { from_currency: "USD", to_currency: "ETB", rate: USD, rate_date: day(-400), source: "SAMPLE – not a real rate", created_at: at(-400) });
+  add("exchange_rate", { from_currency: "AED", to_currency: "ETB", rate: AED, rate_date: day(-400), source: "Made-up example, not a real rate", created_at: at(-400) });
+  add("exchange_rate", { from_currency: "USD", to_currency: "ETB", rate: USD, rate_date: day(-400), source: "Made-up example, not a real rate", created_at: at(-400) });
 
   // ---------- products: requested and potential ----------
   const product = (name: string, category: string, unit: string, extra: Record<string, unknown> = {}) =>
-    add("product", { name: SAMPLE_PREFIX + name, category_id: cat(category), standard_unit: unit, stage: "requested", requested_at: at(-60), ...extra });
+    add("product", { name: name, category_id: cat(category), standard_unit: unit, stage: "requested", requested_at: at(-60), ...extra });
   const P = {
     trimmer: product("Cordless hair trimmer", "Hair & Salon Supplies", "piece", { brand: "ExampleBrand", model_sku: "EX-T100", key_specifications: "Cordless, 2-hour battery, steel blade, 220V charger", units_per_pack: 20 }),
     sneakers: product("Men's sneakers", "Footwear", "pair", { brand: "ExampleSport", key_specifications: "Sizes 40–45, rubber sole, black and white" }),
@@ -91,26 +90,26 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   const customer = (name: string, o: { days?: number; phone?: boolean; contact?: string; contactExtra?: Record<string, unknown>; branches?: number; interests?: string[] } & Record<string, unknown> = {}): Biz => {
     const { days = 60, contact = "Contact person", contactExtra = {}, branches = 1, interests = [], ...rest } = o;
     const b = add("business", {
-      trading_name: SAMPLE_PREFIX + name,
+      trading_name: name,
       customer_kind: "business", customer_type: turn("ctype", ctx.customerTypes), customer_type_basis: turn("ctb", ["confirmed", "assumption"]),
       business_type: next("businessType"), sectors: [turn("sector", ctx.sectors), turn("sector", ctx.sectors)],
       customer_segment: [next("customerSegment")], price_positioning: next("pricePositioning"), sales_channels: some("salesChannels", 2),
       staff_size_band: next("staffSize"), years_operating_band: next("yearsOperating"), acquisition_source: next("acquisitionSource"),
       sourcing_status: next("sourcingStatus"), sourcing_status_basis: turn("ssb", BASES), sourcing_status_verified_at: day(-20),
       preferred_methods: [turn("pm", ctx.methods)], relationship_stage: "prospect",
-      notes: "This is a sample customer. It isn't a real business.", created_at: at(-days), updated_at: at(-Math.min(days, 3)), ...rest,
+      notes: "Made-up example, not a real business.", created_at: at(-days), updated_at: at(-Math.min(days, 3)), ...rest,
     });
     for (const i of interests) if (cat(i)) add("business_interest", { business_id: b.id, category_id: cat(i) });
     let main: Rec | null = null;
     for (let i = 0; i < branches; i++) {
       const br = add("branch", {
         business_id: b.id, branch_label: i ? `Branch ${i + 1}` : "Main shop", is_main: i === 0, city: i === 2 ? "Adama" : "Addis Ababa",
-        sub_city: i === 2 ? null : next("subCity"), area: i === 2 ? null : next("areaSuggestions"), directions: i ? null : "Sample address, 2nd floor, shop 214", branch_phone: phone(), opening_hours: "Mon–Sat 8:30–18:30",
+        sub_city: i === 2 ? null : next("subCity"), area: i === 2 ? null : next("areaSuggestions"), directions: i ? null : "City Mall, 2nd floor, shop 214", branch_phone: phone(), opening_hours: "Mon–Sat 8:30–18:30",
       });
       main ??= br;
     }
     const c = add("contact", {
-      business_id: b.id, branch_id: main?.id ?? null, name: contact, is_primary: true, job_title: "Owner", phone_primary: phone(), email: `sample${phoneNo}@example.com`,
+      business_id: b.id, branch_id: main?.id ?? null, name: contact, is_primary: true, job_title: "Owner", phone_primary: phone(), email: `customer${phoneNo}@example.com`,
       decision_roles: [next("decisionRoles")], purchasing_authority: next("purchasingAuthority"), payment_authority: next("paymentAuthority"), authority_basis: "confirmed", authority_verified_at: day(-20),
       preferred_channel: next("channel", "contact"), language_preference: next("language"), contact_permission: "allowed_all", permission_recorded_at: day(-20), ...contactExtra,
     });
@@ -206,7 +205,7 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
     const n = needs[i % needs.length];
     const status = OPT.problemStatus[i % OPT.problemStatus.length];
     add("sourcing_problem", {
-      business_id: bizOf(n), requirement_id: n.id, category, description: "Sample problem the customer told us about", basis: next("problemBasis"), frequency: next("problemFrequency"), severity: next("severity"),
+      business_id: bizOf(n), requirement_id: n.id, category, description: "Problem the customer told us about", basis: next("problemBasis"), frequency: next("problemFrequency"), severity: next("severity"),
       impact_note: "They lose some sales each month", current_workaround: i % 2 ? "Buys a little in Merkato at a higher price" : null, addressable_by_us: next("addressable"), status, first_reported_at: day(-40), last_confirmed_at: day(-10),
     });
   });
@@ -215,14 +214,14 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   OPT.sourceType.forEach((source_type, i) => {
     const n = needs[i % needs.length];
     add("current_source", {
-      business_id: bizOf(n), requirement_id: n.id, source_type, source_origin: next("sourceOrigin"), role: next("sourceRole"), name_disclosure: next("nameDisclosure"), supplier_name: i % 3 === 0 ? "Sample – their current supplier" : null,
+      business_id: bizOf(n), requirement_id: n.id, source_type, source_origin: next("sourceOrigin"), role: next("sourceRole"), name_disclosure: next("nameDisclosure"), supplier_name: i % 3 === 0 ? "Their current supplier" : null,
       relationship_length: next("relationshipLength"), strengths: some("strengths", 2), satisfaction: next("satisfaction"), basis: BASES[i % BASES.length], verified_at: day(-20), supplier_id: null,
     });
   });
   OPT.conditionType.forEach((condition_type, i) => {
     const n = needs[i % needs.length];
     add("buying_condition", {
-      business_id: bizOf(n), requirement_id: i % 3 ? n.id : null, condition_type, detail: "Sample condition they gave for buying from us", importance: next("importance"), our_position: next("ourPosition"), basis: BASES[i % BASES.length], verified_at: day(-20),
+      business_id: bizOf(n), requirement_id: i % 3 ? n.id : null, condition_type, detail: "Condition they gave for buying from us", importance: next("importance"), our_position: next("ourPosition"), basis: BASES[i % BASES.length], verified_at: day(-20),
       exclusivity_scope: condition_type === "exclusivity" ? "Only shop in Bole" : null, threshold_value: condition_type === "delivery_speed" ? 14 : null, threshold_unit: condition_type === "delivery_speed" ? "days" : null,
     });
   });
@@ -247,9 +246,9 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   const supplier = (name: string, status: string, o: Record<string, unknown> = {}) => {
     const ok = status === "verified";
     const s = add("supplier", {
-      display_name: SAMPLE_PREFIX + name, supplier_type: next("supplierType"), country: next("supplierCountry"), city: "Dubai", address: "Sample address", email: `supplier${++phoneNo}@example.com`, phone: `+971000000${String(phoneNo).padStart(3, "0")}`, website: "https://example.com",
+      display_name: name, supplier_type: next("supplierType"), country: next("supplierCountry"), city: "Dubai", address: "Al Sabkha Road", email: `supplier${++phoneNo}@example.com`, phone: `+971000000${String(phoneNo).padStart(3, "0")}`, website: "https://example.com",
       categories: [turn("supSector", ctx.sectors)], currency: "AED", payment_terms: "50% before, 50% on pickup", min_order_value: 1000, typical_lead_time_days: 5, export_capable: next("yesNoUnknown", "export"), verification_status: status,
-      licence_checked: ok, identity_checked: ok, address_checked: ok, authenticity_evidence: ok, bank_checked: ok, verified_at: ok ? day(-30) : null, verified_by: ok ? "Owner" : null, notes: "This is a sample supplier. It isn't a real company.", created_at: at(-120), updated_at: at(-4), ...o,
+      licence_checked: ok, identity_checked: ok, address_checked: ok, authenticity_evidence: ok, bank_checked: ok, verified_at: ok ? day(-30) : null, verified_by: ok ? "Owner" : null, notes: "Made-up example, not a real company.", created_at: at(-120), updated_at: at(-4), ...o,
     });
     const role = next("supplierContactRole");
     add("supplier_contact", { supplier_id: s.id, name: `Sales person ${phoneNo}`, position: "Sales", role, phone: `+971000000${String(phoneNo).padStart(3, "0")}`, preferred_channel: next("supplierChannel", "contact"), is_primary: true });
@@ -270,7 +269,7 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   add("supplier_contact", { supplier_id: S.dubai.id, name: "Former manager", role: "management", is_active: false, notes: "Left the company" });
   add("value_history", { entity_type: "supplier", entity_id: S.dubai.id, field_group: "verification", old_values: { verification_status: "pending" }, new_values: { verification_status: "verified" }, basis: "documented", verified_at: day(-30), changed_at: at(-30) });
   const offer = (s: Rec, p: Rec, currency: string, prices: [number, number][], o: Record<string, unknown> = {}) => {
-    const f = add("supplier_offer", { supplier_id: s.id, product_id: p.id, offer_name: (p.name as string).replace(SAMPLE_PREFIX, ""), unit: p.standard_unit, condition: next("condition", "offer"), stock_status: next("offerStock"), moq: prices[0]?.[0] ?? null, lead_time_days: 5, last_checked_at: day(-6), local_delivery_charge: 50, ...o });
+    const f = add("supplier_offer", { supplier_id: s.id, product_id: p.id, offer_name: (p.name as string), unit: p.standard_unit, condition: next("condition", "offer"), stock_status: next("offerStock"), moq: prices[0]?.[0] ?? null, lead_time_days: 5, last_checked_at: day(-6), local_delivery_charge: 50, ...o });
     for (const [min_qty, unit_price] of prices) add("supplier_price", { offer_id: f.id, min_qty, unit_price, currency, valid_from: day(-30), valid_until: day(60), source: next("priceSource"), recorded_at: at(-30) });
     return f;
   };
@@ -293,10 +292,10 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   talk({ ...person2 }, -4, "Wrote to us on Telegram", { channel: "telegram" });
   talk({ ...dormant }, -95, "Called three times, no answer", { outcome: "not_reached", no_follow_up_reason: "Gone quiet" });
   talk({ ...optedOut }, -60, "Asked us not to call again", { outcome: "setback", no_follow_up_reason: "Asked us not to contact them" });
-  for (let i = 0; i < 10; i++) talk({ ...active, req: i % 2 ? nGood : nStale, opp: openDeals[i % openDeals.length] }, -50 + i * 4, `Sample conversation ${i + 1} with the shop`);
+  for (let i = 0; i < 10; i++) talk({ ...active, req: i % 2 ? nGood : nStale, opp: openDeals[i % openDeals.length] }, -50 + i * 4, `Conversation ${i + 1} with the shop`);
   talk({ ...repeat }, -30, "Delivered and everything was fine", { purpose: "after_sales", outcome: "progressed" });
   talk({ ...firstOrder }, -70, "Happy with the first shoes", { purpose: "after_sales" });
-  OPT.supplierPurpose.forEach((purpose, i) => talk({ s: [S.dubai, S.china, S.pending, S.fresh][i % 4] }, -40 + i * 3, "Sample conversation with the supplier", { purpose }));
+  OPT.supplierPurpose.forEach((purpose, i) => talk({ s: [S.dubai, S.china, S.pending, S.fresh][i % 4] }, -40 + i * 3, "Conversation with the supplier", { purpose }));
 
   followUp(contacted, -4, "Call back about paper prices (late)");
   followUp(qualified, 0, "Send the trimmer quote (today)", { origin: "our_commitment", action_type: "send_quote" });
@@ -307,14 +306,14 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   followUp(repeat, 12, "Plan the next monthly order");
   followUp({ s: S.pending }, 2, "Ask for a copy of their licence");
   followUp({ s: S.china }, -2, "Ask when the shoes will be ready (late)");
-  OPT.followUpAction.forEach((action_type, i) => followUp(active, -20 + i, "Sample follow-up, already done", { action_type, status: "done", completed_at: at(-19 + i), origin: next("followUpOrigin") }));
+  OPT.followUpAction.forEach((action_type, i) => followUp(active, -20 + i, "Follow-up, already done", { action_type, status: "done", completed_at: at(-19 + i), origin: next("followUpOrigin") }));
   followUp(person, 6, "Put off until after the holiday", { status: "snoozed" });
   followUp(dormant, -30, "No longer needed", { status: "cancelled", completed_at: at(-30) });
 
   // ---------- agreements ----------
   const exclusive = OPT.exclusivityStatus.map((status, i) =>
     add("exclusivity_agreement", {
-      business_id: [qualified, repeat, active, firstOrder, dormant][i % 5].b.id, product_id: [P.trimmer, P.cream, P.charger, P.sneakers, P.pots][i % 5].id, title: `${SAMPLE_PREFIX}exclusive deal (${status})`, specification: "Gold colour only",
+      business_id: [qualified, repeat, active, firstOrder, dormant][i % 5].b.id, product_id: [P.trimmer, P.cream, P.charger, P.sneakers, P.pots][i % 5].id, title: `Exclusive deal (${status})`, specification: "Gold colour only",
       min_qty: 100, min_unit: "piece", min_value: i % 2 ? 200000 : null, min_currency: i % 2 ? "ETB" : null, min_period: OPT.commitPeriod[i % OPT.commitPeriod.length], start_date: day(-100), end_date: status === "ended" ? day(-10) : day(200),
       restriction: OPT.exclusivityRestriction[i % OPT.exclusivityRestriction.length], restriction_note: i % 3 ? "Bole area shops" : null, status, status_note: status === "breached" ? "Customer bought the same thing elsewhere" : null,
     }),
@@ -330,17 +329,17 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   // ---------- requests, supplier searches, quotes and orders ----------
   const request = (who: Biz, p: Rec, qty: number, status: string, o: Record<string, unknown> = {}, history: string[] = []) => {
     const r = add("sourcing_request", {
-      business_id: who.b.id, contact_id: who.c.id, product_id: p.id, description: (p.name as string).replace(SAMPLE_PREFIX, ""), quantity: qty, unit: p.standard_unit, use_type: "business_resale", needed_by: day(30), status,
-      urgency: next("urgency", "request"), channel: next("channel", "request"), purchase_method: turn("reqMethod", ctx.methods), accept_alternatives: turn("alt", ["Any good brand", "Another colour is fine"]), delivery_place: "Sample shop, Addis Ababa", created_at: at(-20), updated_at: at(-1), ...o,
+      business_id: who.b.id, contact_id: who.c.id, product_id: p.id, description: (p.name as string), quantity: qty, unit: p.standard_unit, use_type: "business_resale", needed_by: day(30), status,
+      urgency: next("urgency", "request"), channel: next("channel", "request"), purchase_method: turn("reqMethod", ctx.methods), accept_alternatives: turn("alt", ["Any good brand", "Another colour is fine"]), delivery_place: "Customer's shop, Addis Ababa", created_at: at(-20), updated_at: at(-1), ...o,
     });
     const steps = [...history, status];
     steps.forEach((s, i) => add("request_status_history", { request_id: r.id, status: s, note: i === 0 ? "Request recorded" : (o.status_reason as string) ?? null, changed_at: at(-20 + i) }));
     return r;
   };
-  const search = (title: string, p: Rec, status = "open", o: Record<string, unknown> = {}) => add("sourcing_case", { title: SAMPLE_PREFIX + title, product_id: p.id, status, created_at: at(-15), ...o });
+  const search = (title: string, p: Rec, status = "open", o: Record<string, unknown> = {}) => add("sourcing_case", { title: title, product_id: p.id, status, created_at: at(-15), ...o });
   const supplierQuote = (c: Rec, s: Rec, p: Rec, f: Rec | null, qty: number, price: number, currency: string, status: string, o: Record<string, unknown> = {}) => {
-    const sq = add("supplier_quote", { sourcing_case_id: c.id, supplier_id: s.id, reference: "Sample offer", received_on: day(-12), valid_until: status === "expired" ? day(-2) : day(20), currency, delivery_charge: 50, payment_terms: "50% deposit", lead_time_days: 7, status, created_at: at(-12), ...o });
-    const line = add("supplier_quote_line", { quote_id: sq.id, offer_id: f?.id ?? null, product_id: p.id, description: (p.name as string).replace(SAMPLE_PREFIX, ""), qty, unit_price: price, moq: 10 });
+    const sq = add("supplier_quote", { sourcing_case_id: c.id, supplier_id: s.id, reference: "Offer by WhatsApp", received_on: day(-12), valid_until: status === "expired" ? day(-2) : day(20), currency, delivery_charge: 50, payment_terms: "50% deposit", lead_time_days: 7, status, created_at: at(-12), ...o });
+    const line = add("supplier_quote_line", { quote_id: sq.id, offer_id: f?.id ?? null, product_id: p.id, description: (p.name as string), qty, unit_price: price, moq: 10 });
     if (status === "chosen") { c.chosen_quote_id = sq.id; c.choice_reason = (o.decision_reason as string) ?? "Best price from a supplier we trust"; }
     return { sq, line };
   };
@@ -401,7 +400,7 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
     let c: Rec | null = o.c ?? null;
     let sql: Rec | undefined;
     if (!o.direct && !c) {
-      c = search(`${(p.name as string).replace(SAMPLE_PREFIX, "")} for an order (${status.replaceAll("_", " ")})`, p, ["closed", "delivered"].includes(status) ? "closed" : "open", { created_at: at(-days - 10) });
+      c = search(`${(p.name as string)} for an order (${status.replaceAll("_", " ")})`, p, ["closed", "delivered"].includes(status) ? "closed" : "open", { created_at: at(-days - 10) });
       if (o.s) sql = supplierQuote(c, o.s, p, o.f ?? null, qty, o.cost!, costCurrency, "chosen", { received_on: day(-days - 8), valid_until: day(-days + 20) }).line;
     }
     const r = request(who, p, qty, reqStatus, { sourcing_case_id: c?.id ?? null, created_at: at(-days - 12), needed_by: day(-days + 30), notes: o.direct ? "Direct order — no quote was needed" : null, ...o.req }, o.direct ? ["ready"] : ["ready", "finding_suppliers", "quote_sent"]);
@@ -421,25 +420,25 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
   type Ord = ReturnType<typeof order>;
   const pay = (o: { ord?: Rec; po?: Rec }, direction: "in" | "out", kind: string, amount: number, n: number, extra: Record<string, unknown> = {}) => {
     const src = (o.ord ?? o.po)!;
-    return add("payment", { direction, kind, business_id: o.ord?.business_id ?? null, supplier_id: o.po?.supplier_id ?? null, order_id: o.ord?.id ?? null, po_id: o.po?.id ?? null, amount, currency: src.currency, rate_to_etb: src.rate_to_etb, method: next("paymentMethod"), reference: `SAMPLE-${amount}`, paid_on: day(n), handled_by: "Owner", created_at: at(n), ...extra });
+    return add("payment", { direction, kind, business_id: o.ord?.business_id ?? null, supplier_id: o.po?.supplier_id ?? null, order_id: o.ord?.id ?? null, po_id: o.po?.id ?? null, amount, currency: src.currency, rate_to_etb: src.rate_to_etb, method: next("paymentMethod"), reference: `TRX-${amount}`, paid_on: day(n), handled_by: "Owner", created_at: at(n), ...extra });
   };
   const buy = (o: { s: Rec; p: Rec; f?: Rec | null; c: Rec | null; qty: number; price: number; currency: string; status: string; days: number; allocs?: [Ord, number][]; got?: { qty: number; damaged?: number; wrong?: number; inspection: string }[]; notes?: string }) => {
     const po = add("purchase_order", {
       supplier_id: o.s.id, sourcing_case_id: o.c?.id ?? null, supplier_quote_id: o.c?.chosen_quote_id ?? null, currency: o.currency, rate_to_etb: o.currency === "AED" ? AED : o.currency === "USD" ? USD : 1, order_date: day(-o.days), expected_date: day(-o.days + 14),
       payment_terms: "50% deposit", status: o.status, notes: o.notes ?? null, created_at: at(-o.days), updated_at: at(-1),
     });
-    const pl = add("purchase_order_line", { po_id: po.id, product_id: o.p.id, offer_id: o.f?.id ?? null, description: (o.p.name as string).replace(SAMPLE_PREFIX, ""), qty: o.qty, unit_price: o.price });
+    const pl = add("purchase_order_line", { po_id: po.id, product_id: o.p.id, offer_id: o.f?.id ?? null, description: o.p.name, qty: o.qty, unit_price: o.price });
     (o.allocs ?? []).forEach(([x, qty], i) => add("purchase_allocation", { po_line_id: pl.id, order_line_id: x.line.id, qty, created_at: at(-o.days, 11 + i) }));
     (o.got ?? []).forEach((g, i) => {
-      const gr = add("goods_receipt", { po_id: po.id, received_on: day(-o.days + 8 + i), location: "Sample store room", received_by: "Owner", notes: g.damaged || g.wrong ? "Photos taken of the bad units" : null });
-      add("receipt_line", { receipt_id: gr.id, po_line_id: pl.id, qty_received: g.qty, qty_damaged: g.damaged ?? 0, qty_wrong: g.wrong ?? 0, inspection: g.inspection, serial_batch: i ? null : "SAMPLE-BATCH-1", notes: g.damaged ? "Broken in transport" : g.wrong ? "Wrong colour" : null });
+      const gr = add("goods_receipt", { po_id: po.id, received_on: day(-o.days + 8 + i), location: "Store room", received_by: "Owner", notes: g.damaged || g.wrong ? "Photos taken of the bad units" : null });
+      add("receipt_line", { receipt_id: gr.id, po_line_id: pl.id, qty_received: g.qty, qty_damaged: g.damaged ?? 0, qty_wrong: g.wrong ?? 0, inspection: g.inspection, serial_batch: i ? null : "BATCH-1", notes: g.damaged ? "Broken in transport" : g.wrong ? "Wrong colour" : null });
     });
     return { po, pl };
   };
   /** A cost, shared between orders. Shares are in ETB. */
   const cost = (category: string, amount: number, currency: string, to: { po?: Rec; ord?: Rec }, method: string, shares: [Ord, number][], n = -10) => {
     const rate = currency === "AED" ? AED : currency === "USD" ? USD : 1;
-    const e = add("expense", { category, description: "Sample cost", amount, currency, rate_to_etb: rate, incurred_on: day(n), po_id: to.po?.id ?? null, order_id: to.ord?.id ?? null, allocation_method: method });
+    const e = add("expense", { category, description: null, amount, currency, rate_to_etb: rate, incurred_on: day(n), po_id: to.po?.id ?? null, order_id: to.ord?.id ?? null, allocation_method: method });
     const total = shares.reduce((s, x) => s + x[1], 0);
     for (const [o, w] of shares) add("expense_allocation", { expense_id: e.id, order_id: o.ord.id, amount_etb: (amount * rate * w) / total, basis: to.ord ? "This order only" : method === "manual" ? "Entered by hand" : `${method}: ${w} of ${total}` });
   };
@@ -530,7 +529,7 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
 
   // ---------- buying groups ----------
   OPT.groupStatus.forEach((status, i) => {
-    const g = add("buying_group", { name: `${SAMPLE_PREFIX}Trimmer group (${status})`, product_id: P.trimmer.id, target_qty: 200, target_date: day(status === "done" ? -30 : 25), status, notes: "Several shops buying together for a better price", created_at: at(-20 - i) });
+    const g = add("buying_group", { name: `Trimmer group (${status})`, product_id: P.trimmer.id, target_qty: 200, target_date: day(status === "done" ? -30 : 25), status, notes: "Several shops buying together for a better price", created_at: at(-20 - i) });
     [nTop, nGroupA, nGroupB].slice(0, i === 3 ? 1 : 3).forEach((n, j) => add("buying_group_member", { group_id: g.id, requirement_id: n.id, qty: [100, 10, 60][j], commitment: OPT.groupCommitment[j % OPT.groupCommitment.length] }));
   });
 
@@ -542,13 +541,13 @@ export function buildSamples(ctx: { categories: Record<string, string>; sectors:
     ["update current_source set supplier_id = $2 where business_id = $1 and supplier_name is not null", [qualified.b.id, dubaiId.id]],
   ];
   const photos: { entity: string; id: string; caption: string; rgb: [number, number, number] }[] = [
-    { entity: "product", id: P.trimmer.id, caption: "Sample product photo", rgb: [30, 110, 160] },
-    { entity: "sourcing_request", id: rReady.id, caption: "Sample photo of what the customer wants", rgb: [160, 90, 40] },
-    { entity: "business", id: qualified.b.id, caption: "Sample photo of the shop", rgb: [60, 130, 80] },
-    { entity: "supplier", id: S.dubai.id, caption: "Sample photo of the supplier's licence", rgb: [120, 70, 150] },
-    { entity: "customer_order", id: oWin.ord.id, caption: "Sample payment slip", rgb: [170, 60, 70] },
-    { entity: "purchase_order", id: poShared.po.id, caption: "Sample photo of the wrong units", rgb: [180, 140, 40] },
-    { entity: "sourcing_case", id: cCompare.id, caption: "Sample photo from a supplier", rgb: [50, 130, 140] },
+    { entity: "product", id: P.trimmer.id, caption: "Product photo", rgb: [30, 110, 160] },
+    { entity: "sourcing_request", id: rReady.id, caption: "Photo of what the customer wants", rgb: [160, 90, 40] },
+    { entity: "business", id: qualified.b.id, caption: "Photo of the shop", rgb: [60, 130, 80] },
+    { entity: "supplier", id: S.dubai.id, caption: "Photo of the supplier's licence", rgb: [120, 70, 150] },
+    { entity: "customer_order", id: oWin.ord.id, caption: "Payment slip", rgb: [170, 60, 70] },
+    { entity: "purchase_order", id: poShared.po.id, caption: "Photo of the wrong units", rgb: [180, 140, 40] },
+    { entity: "sourcing_case", id: cCompare.id, caption: "Photo from a supplier", rgb: [50, 130, 140] },
   ];
   const ids = (t: string) => rows.get(t)!.map((r) => r.id);
   const saved: SampleIds = { business: ids("business"), supplier: ids("supplier"), product: ids("product"), sourcing_case: ids("sourcing_case"), buying_group: ids("buying_group"), exchange_rate: ids("exchange_rate"), loaded_on: today };

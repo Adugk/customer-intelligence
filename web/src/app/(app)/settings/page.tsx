@@ -132,7 +132,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         {samples ? (
           <>
             <p className="mb-3 text-sm text-muted">
-              The samples start with “Sample –”. While they are here, they count in your totals on Today, Money and Results. Removing them also removes anything you added to a sample customer or sample supplier. Your own records stay.
+              You can tell samples by the S in their codes, such as BUS-S01 or ORD-S01. While they are here, they count in your totals on Today, Money and Results. Removing them also removes anything you added to a sample customer or sample supplier. Your own records stay.
             </p>
             <form action={removeSamples}>
               <ConfirmButton className="btn-ghost text-red-700 dark:text-red-300" message="Remove all samples, and everything you added to a sample customer or supplier?">
@@ -143,7 +143,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         ) : (
           <>
             <p className="mb-3 text-sm text-muted">
-              Fills the app with made-up examples of every situation: each kind of customer, request, quote, order, payment, supplier and agreement, including late, cancelled and loss-making ones. They start with “Sample –”, and you can remove them all with one button.
+              Fills the app with made-up examples of every situation: each kind of customer, request, quote, order, payment, supplier and agreement, including late, cancelled and loss-making ones. Their codes have an S, such as BUS-S01, and you can remove them all with one button.
             </p>
             <form action={addSamples}>
               <Submit>Add samples</Submit>
