@@ -2,21 +2,24 @@ import Link from "next/link";
 import { Card, Chip, Details, ErrorNote, Field, NumberInput, PageHeader, Submit } from "@/components/ui";
 import { CodeForm } from "@/components/two-step-forms";
 import { newBackupCodes, saveScoreBands, setSimpleMode, startFresh, startTwoStep, turnOffTwoStep } from "@/lib/actions/settings";
+import { ConfirmButton } from "@/components/confirm-button";
+import { addSamples, removeSamples } from "@/lib/actions/samples";
 import { requireUser } from "@/lib/auth";
 import { scoreAllActiveRequirements } from "@/lib/data";
 import { one } from "@/lib/db";
 import { fmtNum } from "@/lib/format";
 import { monthlyDemand } from "@/lib/scoring";
-import { getScoreBands, getSimpleMode, WIPE_PHRASE } from "@/lib/settings";
+import { getSetting, getScoreBands, getSimpleMode, WIPE_PHRASE } from "@/lib/settings";
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const sp = await searchParams;
   const user = await requireUser();
-  const [u, bands, scored, simple] = await Promise.all([
+  const [u, bands, scored, simple, samples] = await Promise.all([
     one("select totp_enabled, jsonb_array_length(recovery_codes) as codes_left from app_user where id = $1", [user.id]),
     getScoreBands(),
     scoreAllActiveRequirements(),
     getSimpleMode(),
+    getSetting<{ loaded_on: string } | null>("samples", null),
   ]);
   // How today's products spread over the money levels — helps choose sensible amounts.
   const values = scored
@@ -120,6 +123,33 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </p>
           <Submit>Save money levels</Submit>
         </form>
+      </Card>
+
+      <Card title="Sample records" id="samples" action={samples ? <Chip tone="warn">Samples are in the app</Chip> : null}>
+        {sp.samples === "added" && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Samples added. Look around: customers, requests, orders, suppliers and money now have examples.</p>}
+        {sp.samples === "removed" && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Samples removed. Your own records were not touched.</p>}
+        <ErrorNote message={typeof sp.samples_error === "string" ? sp.samples_error : null} />
+        {samples ? (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              The samples start with “Sample –”. While they are here, they count in your totals on Today, Money and Results. Removing them also removes anything you added to a sample customer or sample supplier. Your own records stay.
+            </p>
+            <form action={removeSamples}>
+              <ConfirmButton className="btn-ghost text-red-700 dark:text-red-300" message="Remove all samples, and everything you added to a sample customer or supplier?">
+                Remove all samples
+              </ConfirmButton>
+            </form>
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted">
+              Fills the app with made-up examples of every situation: each kind of customer, request, quote, order, payment, supplier and agreement, including late, cancelled and loss-making ones. They start with “Sample –”, and you can remove them all with one button.
+            </p>
+            <form action={addSamples}>
+              <Submit>Add samples</Submit>
+            </form>
+          </>
+        )}
       </Card>
 
       <Card title="Start fresh (delete all data)" id="start-fresh">

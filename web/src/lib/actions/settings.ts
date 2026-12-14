@@ -43,6 +43,7 @@ export async function startFresh(fd: FormData) {
   await tx(async (run) => {
     if (tables.length) await run(`truncate table ${tables.map((t) => `"${t}"`).join(", ")} cascade`);
     for (const s of seqs) await run(`alter sequence "${s}" restart with 1`);
+    await run("delete from app_setting where key = 'samples'");
   });
   // The photo files themselves live in file storage, not the database.
   await deleteAllPhotos().catch((e) => console.error("start fresh: deleting photo files failed", e));
